@@ -1,0 +1,139 @@
+# Sobre mim
+
+Site pessoal e CV em <https://goncaloamaral.pt> (PT em `/`, EN em `/en/`), com back-office em `/admin`, só para mim.
+Não há base de dados: os dados e as imagens ficam em `data/` (JSON + media). Login pelo Keycloak partilhado da VPS.
+
+- `web/`: React + Vite. O site público (`index.html`, `src/public/`) é pré-renderizado no servidor e hidratado no
+  browser, sem `keycloak-js`. O back-office (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
+- `api/`: Node 24 + Express. Guarda os JSON (escrita atómica, lock, histórico) e valida o JWT com `jose`. Gera o HTML
+  público (SSR com o mesmo React), o CV em PDF (`pdfkit`), a imagem de partilha e as imagens WebP (`sharp`).
+- `shared/`: schemas `zod` (validação no browser e na API), markdown seguro, textos PT/EN e tokens de design (`tokens.css`).
+- `keycloak-theme/sobre-mim/login/`: tema de login (FreeMarker, a partir do `base` 26.8.3, com passkeys).
+- `keycloak/realm-test.json`: realm de testes, espelho do realm de produção `pessoal`.
+- Contrato com a infra: `/opt/docker/projects/sobre-mim/README.md`. Pedidos à infra: `PEDIDOS.md` (na mesma pasta).
+
+Não há Node.js no servidor: tudo corre em containers.
+
+## Como funciona
+
+- **Rascunho e publicado.** Cada ficheiro de conteúdo (`profile`, `experience`, `education`, `certifications`, `skills`,
+  `projects`, `languages`, `settings`) tem `draft` e `published`. O back-office edita o rascunho. **Publicar** copia
+  os rascunhos para o publicado e gera outra vez o HTML de `/` e `/en/`, os PDF e a imagem Open Graph, em `data/generated/`.
+  No arranque, se o build (deploy) ou os dados mudaram, as páginas são geradas outra vez.
+- **Concorrência.** Cada gravação envia a `version` do ficheiro. Se outro separador gravou entretanto, a resposta é `409`
+  e o back-office recarrega os dados.
+- **Histórico.** Antes de cada escrita, a versão anterior vai para `data/history/<ficheiro>/` (ficam as últimas 30).
+  Em *Histórico* pode-se repor uma versão no rascunho. O mesmo ecrã mostra o registo de auditoria
+  (`data/audit/audit.log`, roda a 1 MB e guarda 5 ficheiros).
+- **Imagens.** O tipo é verificado pelos *magic bytes* (JPEG, PNG ou WebP, até 10 MB). O EXIF é removido e são
+  geradas versões WebP de 320 a 1600 px, com um id novo a cada envio (`/media/<id>-<largura>.webp`, cache longa).
+- **CV.** O PDF é gerado com o `pdfkit` em PT e EN, ao publicar. O nome leva um hash
+  (`/cv/goncalo-amaral-cv-pt-<hash>.pdf`) e os nomes antigos redirecionam para o atual. Em *Configurações* dá para
+  usar um PDF enviado.
+- **Tema claro/escuro.** Por omissão segue o sistema. A escolha manual fica no cookie `theme` e o servidor põe
+  `data-theme` no HTML, por isso não há script inline nem flash. O login do Keycloak segue sempre o sistema.
+- **Contacto.** O formulário tem honeypot, tempo mínimo de 3 s e limites de 5 mensagens por IP a cada 15 min e de 60
+  por hora no total, sempre com resposta 429. As mensagens ficam em `data/messages.json` (no máximo 1000) e
+  leem-se em *Mensagens*.
+- **Segurança.** CSP sem `unsafe-inline` nos scripts. A CSP do site público não fala com o Keycloak; a do back-office
+  tem `connect-src` para `https://auth.goncaloamaral.pt`. Tem ainda `frame-ancestors 'none'`, `nosniff`,
+  `Referrer-Policy` e `Permissions-Policy`. O HSTS é posto pelo NPM, não pela app. Não há CORS (uma só origem) e
+  `trust proxy` é 1.
+
+## Testes
+
+```sh
+# Lint + testes unitários e de API (Vitest), dentro da imagem de build
+docker compose -f docker-compose.test.yml -p sobre-mim-test run --rm --build api-tests
+
+# E2E: app (Dockerfile de produção) + Keycloak 26.8.3 de testes + Playwright (Chromium, Firefox e WebKit em
+# telemóvel, tablet e computador) + Lighthouse (telemóvel e computador, ≥ 90 em todas as categorias).
+# Sem portas publicadas; limpa no fim (down -v).
+scripts/test-e2e.sh
+scripts/test-e2e.sh --project=public-webkit-mobile     # só um projeto do Playwright
+```
+
+- Capturas de ecrã: `e2e/screenshots/` (site PT/EN, telemóvel/computador, claro/escuro; back-office; login).
+- Relatórios do Lighthouse: `e2e/lighthouse/*.html`.
+- O build da imagem (`Dockerfile`) também corre o lint, o build e os testes: se algum falhar, a imagem não é criada.
+
+Para instalar dependências ou formatar o código sem Node no servidor:
+
+```sh
+docker run --rm -u 1000:1000 -e HOME=/tmp -v "$PWD":/app -w /app node:24.24.0-alpine3.25 npm install
+docker run --rm -u 1000:1000 -e HOME=/tmp -v "$PWD":/app -w /app node:24.24.0-alpine3.25 npm run format
+```
+
+## Deploy em produção (VPS)
+
+O primeiro deploy é pedido à infra no `PEDIDOS.md`. Os seguintes fazem-se na pasta da app:
+
+```sh
+sudo -u goncalo.amaral cp -a data data.bak-$(date +%F)   # cópia antes do deploy
+docker compose up -d --build                                # projeto "sobre-mim"
+docker compose ps                                           # deve ficar "healthy"
+```
+
+- Corre num só container (`sobre-mim-app`, 172.20.5.20 / fd4d:6169:6c63:20::5:20, porta 3000) na `internal_net`, sem
+  portas publicadas. O NPM encaminha `goncaloamaral.pt` para `sobre-mim-app:3000`, e a Cloudflare redireciona o `www`.
+- O container corre como uid 1000, com filesystem só de leitura, `/tmp` em tmpfs e sem capacidades.
+- A configuração está no `.env` (600, fora do git; modelo em `.env.example`). Para validar: `docker compose config -q`.
+
+  | Variável | Produção |
+  |---|---|
+  | `PORT` | `3000` |
+  | `DATA_DIR` | `/app/data` |
+  | `OIDC_ISSUER_URL` | `https://auth.goncaloamaral.pt/realms/pessoal` |
+  | `OIDC_JWKS_URI` | `http://keycloak:8080/realms/pessoal/protocol/openid-connect/certs` |
+  | `OIDC_CLIENT_ID` | `sobre-mim-web` |
+  | `OIDC_REQUIRED_ROLE` | `sobre-mim` |
+  | `ALLOWED_SUB` | opcional: o `sub` do meu utilizador no realm |
+  | `TRUST_PROXY` | `1` |
+  | `APP_ORIGIN` | `https://goncaloamaral.pt` |
+
+- Depois do deploy, confirmar que o `robots.txt` servido é o da app (a Cloudflare pode acrescentar regras).
+
+## Keycloak: realm partilhado `pessoal`
+
+O realm é da infra (base em `/opt/docker/auth/realms/realm-pessoal.json`) e é partilhado com as Finanças Pessoais e o
+Plano Alimentar: um só utilizador e uma só passkey. **Qualquer alteração ao realm é pedida no `PEDIDOS.md`**: o contrato
+não deixa a app mudá-lo, mesmo pela consola. Configuração de que a app precisa:
+
+- Client **`sobre-mim-web`**:
+  - público, só *Standard flow*, *PKCE method* `S256`;
+  - *Valid redirect URIs* e *Valid post logout redirect URIs* `https://goncaloamaral.pt/admin/*`;
+  - *Web origins* `https://goncaloamaral.pt`, *Root URL* `https://goncaloamaral.pt`, *Home URL* `/admin/`;
+  - *Login theme* `sobre-mim` (atributo `login_theme` no client).
+- Papel de realm **`sobre-mim`**, atribuído ao meu utilizador. A API responde 403 sem ele e 401 sem token válido.
+- Issuer `https://auth.goncaloamaral.pt/realms/pessoal`. O JWKS é lido pela rede interna.
+- Sem iframes (sem *silent-check-sso* nem *check-login-iframe*): login por redirect, tokens só em memória.
+- Passkeys: depois de entrar, menu da conta → *Gerir conta (passkeys)*.
+
+O realm de testes (`keycloak/realm-test.json`) espelha o de produção, só com o client desta app e dois
+utilizadores de teste. Se a infra mudar o `realm-pessoal.json`, atualizar o de testes.
+
+## Tema de login do Keycloak
+
+Os tokens são definidos uma só vez, em `shared/tokens.css`. Para os copiar para o tema (o `?v=` do `tokens.css` aumenta sozinho):
+
+```sh
+docker run --rm -u 1000:1000 -v "$PWD":/app -w /app node:24.24.0-alpine3.25 npm run build:theme
+```
+
+- **Ao mudar `login.css`, a fonte ou as imagens, aumentar à mão o `?v=`** (em `theme.properties` ou em `template.ftl`).
+- Os scripts de WebAuthn, os campos escondidos e os nomes dos formulários são os do `base` 26.8.3. Só o markup visual
+  e as classes mudam.
+- O logótipo (monograma) e os ícones do site são gerados por `scripts/generate-icons.mjs`.
+- A instalação em produção é pedida à infra no `PEDIDOS.md` ("instalar/atualizar o tema sobre-mim"). Nos testes, o
+  tema é montado diretamente no Keycloak, sem cache.
+
+## Backups e dados
+
+- `data/` entra no backup noturno da infra (restic às 04:00, todo o `/opt`). Tem os JSON, `media/`, `generated/`
+  (regenerável), `history/` e `audit/`.
+- **Exportar/importar** (*Backup* no back-office): um `.zip` com todos os JSON e as imagens, descarregado e nunca
+  guardado em `data/`. A importação valida tudo antes (nomes, tamanhos, schemas, imagens e referências), guarda o
+  estado atual em `data/history/pre-import/` (os últimos 3) e só depois substitui os dados. Máximo de 90 MB (a
+  Cloudflare corta a 100 MB).
+- O seed (`api/seed/`) só é usado quando um ficheiro ainda não existe em `data/`.
+- Antes de qualquer mudança ao formato dos dados: `sudo -u goncalo.amaral cp -a data data.bak-$(date +%F)`.
