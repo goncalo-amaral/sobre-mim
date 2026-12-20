@@ -1,0 +1,117 @@
+{
+  "realm": "pessoal",
+  "enabled": true,
+  "displayName": "Apps pessoais",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pt"
+  ],
+  "defaultLocale": "pt",
+  "accessTokenLifespan": 300,
+  "rememberMe": true,
+  "ssoSessionIdleTimeoutRememberMe": 604800,
+  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "webAuthnPolicyPasswordlessRpEntityName": "Apps pessoais",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessResidentKey": "required",
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "financas-pessoais",
+        "description": "Acesso à aplicação Finanças Pessoais"
+      },
+      {
+        "name": "plano-alimentar",
+        "description": "Acesso à app Plano Alimentar"
+      },
+      {
+        "name": "sobre-mim",
+        "description": "Acesso ao back-office do site Sobre mim"
+      },
+      {
+        "name": "sobre-mim",
+        "description": "Acesso ao back-office do site Sobre mim"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "sobre-mim-web",
+      "name": "Sobre mim",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://web:3000",
+      "baseUrl": "/admin/",
+      "redirectUris": [
+        "http://web:3000/admin/*"
+      ],
+      "webOrigins": [
+        "http://web:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://web:3000/admin/*",
+        "login_theme": "sobre-mim"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "teste",
+      "enabled": true,
+      "email": "teste@example.test",
+      "emailVerified": true,
+      "firstName": "Teste",
+      "lastName": "E2E",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "teste-e2e-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pessoal",
+        "sobre-mim"
+      ]
+    },
+    {
+      "username": "semacesso",
+      "enabled": true,
+      "email": "semacesso@example.test",
+      "emailVerified": true,
+      "firstName": "Sem",
+      "lastName": "Acesso",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "teste-e2e-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pessoal",
+        "plano-alimentar"
+      ]
+    }
+  ]
+}
