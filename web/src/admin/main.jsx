@@ -7,8 +7,9 @@ import '@mantine/notifications/styles.css';
 import '@fontsource-variable/inter/wght.css';
 import '@sm/shared/tokens.css';
 import './admin.css';
-import { initAuth } from './auth.js';
+import { hasRequiredRole, initAuth } from './auth.js';
 import { App } from './App.jsx';
+import { NoAccess } from './NoAccess.jsx';
 import { setTheme } from '../common/theme.js';
 
 /** O Mantine segue o mesmo cookie de tema do site (claro, escuro ou sistema). */
@@ -42,7 +43,7 @@ initAuth()
           colorSchemeManager={colorSchemeManager}
         >
           <Notifications position="top-right" />
-          <App />
+          {hasRequiredRole() ? <App /> : <NoAccess />}
         </MantineProvider>
       </StrictMode>,
     ),

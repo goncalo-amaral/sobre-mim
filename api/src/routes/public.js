@@ -29,6 +29,7 @@ export function publicRoutes({ config, store, now = Date.now, contactLimit = 5 }
       url: config.oidc.authUrl,
       realm: config.oidc.realm,
       clientId: config.oidc.clientId,
+      role: config.oidc.requiredRole || null,
     }),
   );
 

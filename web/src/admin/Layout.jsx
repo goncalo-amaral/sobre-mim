@@ -47,6 +47,7 @@ import {
 import { useContent, reportError } from './ContentContext.jsx';
 import { api } from './api.js';
 import { accountUrl, logout, userInfo } from './auth.js';
+import { NoAccess } from './NoAccess.jsx';
 
 export const DOMAIN_LABELS = {
   profile: 'Perfil e sobre mim',
@@ -163,6 +164,9 @@ export function Layout() {
   const { state, error } = useContent();
   const location = useLocation();
   const user = userInfo();
+
+  // O servidor recusou (ex.: ALLOWED_SUB): o mesmo ecrã de quem não tem o papel.
+  if (error?.status === 403) return <NoAccess />;
 
   return (
     <AppShell

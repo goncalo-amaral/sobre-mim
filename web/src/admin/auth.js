@@ -5,9 +5,11 @@
 import Keycloak from 'keycloak-js';
 
 let kc = null;
+let requiredRole = null;
 
 export async function initAuth() {
   const cfg = await fetch('/api/public/config').then((r) => r.json());
+  requiredRole = cfg.role;
   kc = new Keycloak({ url: cfg.url, realm: cfg.realm, clientId: cfg.clientId });
   await kc.init({
     onLoad: 'login-required',
@@ -28,6 +30,16 @@ export async function getToken() {
   }
   return kc.token;
 }
+
+/**
+ * Sem o papel exigido, o back-office mostra logo "Sem acesso" sem chamar a API (o servidor valida
+ * na mesma; assim não se geram 403 em série no log do proxy, que o fail2ban conta).
+ */
+export const hasRequiredRole = () =>
+  !requiredRole || (kc?.tokenParsed?.realm_access?.roles ?? []).includes(requiredRole);
+
+/** Termina a sessão no Keycloak e volta ao login, para entrar com outra conta. */
+export const switchAccount = () => kc.logout({ redirectUri: `${location.origin}/admin/` });
 
 export const userInfo = () => ({
   username: kc?.tokenParsed?.preferred_username,
