@@ -17,7 +17,7 @@ test('mensagens do formulário: por ler, ler, apagar', async ({ page, request })
 
   await openAdmin(page, '/admin/');
   await expect(page.getByTestId('unread-count')).not.toHaveText('0');
-  await page.getByRole('link', { name: 'Mensagens' }).click();
+  await page.getByRole('link', { name: 'Mensagens', exact: true }).click();
   const msg = page.getByTestId('message').filter({ hasText: 'Pessoa Teste' });
   await expect(msg.getByText('nova')).toBeVisible();
   await msg.getByRole('button', { name: /Pessoa Teste/ }).click();

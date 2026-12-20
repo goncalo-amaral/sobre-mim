@@ -5,7 +5,7 @@ test('acrescentar, reordenar e esconder experiência', async ({ page, context })
   await openAdmin(page, '/admin/experiencia');
   await page.getByRole('button', { name: 'Acrescentar experiência' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Entidade').fill('Empresa E2E');
+  await dialog.getByRole('textbox', { name: 'Entidade', exact: true }).fill('Empresa E2E');
   await dialog.getByRole('textbox', { name: 'Cargo (PT)' }).fill('Cargo E2E');
   await dialog.getByRole('textbox', { name: 'Cargo (EN)' }).fill('E2E Role');
   await dialog.getByLabel('Início').fill('2018-01');
@@ -21,7 +21,7 @@ test('acrescentar, reordenar e esconder experiência', async ({ page, context })
   await expect(page.getByRole('button', { name: 'Subir Cargo E2E — Empresa E2E' })).toBeDisabled();
 
   // Esconde a segunda experiência do seed.
-  await page.getByRole('switch', { name: /Mostrar Técnico de Informática/ }).click({ force: true });
+  await page.getByRole('switch', { name: /Mostrar Técnico de Informática/ }).dispatchEvent('click');
   await saveDraft(page);
   await publish(page);
 

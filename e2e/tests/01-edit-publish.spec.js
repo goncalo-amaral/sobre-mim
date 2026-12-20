@@ -6,7 +6,7 @@ test('editar o perfil: rascunho só aparece na pré-visualização até publicar
   context,
 }) => {
   await openAdmin(page, '/admin/perfil');
-  const name = page.getByLabel('Nome', { exact: true });
+  const name = page.getByRole('textbox', { name: 'Nome', exact: true });
   await name.fill('Nome Editado E2E');
   await page.getByRole('textbox', { name: 'Título profissional (PT)' }).fill('Título de rascunho');
   await saveDraft(page);
@@ -30,7 +30,7 @@ test('editar o perfil: rascunho só aparece na pré-visualização até publicar
 
 test('validação no browser: campo obrigatório vazio não grava', async ({ page }) => {
   await openAdmin(page, '/admin/perfil');
-  await page.getByLabel('Nome', { exact: true }).fill('');
+  await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('');
   await page.getByRole('button', { name: 'Guardar rascunho' }).click();
   await expect(page.getByText('Há campos por corrigir')).toBeVisible();
   await page.getByRole('button', { name: 'Anular' }).click();
