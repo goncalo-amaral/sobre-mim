@@ -1,0 +1,39 @@
+# Produção — projeto "sobre-mim". Segue o contrato da infra:
+# /opt/docker/projects/sobre-mim/README.md
+name: sobre-mim
+
+services:
+  app:
+    build: .
+    container_name: sobre-mim-app
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    networks:
+      internal_net:
+        ipv4_address: 172.20.5.20
+        ipv6_address: fd4d:6169:6c63:20::5:20
+    # Sem ports: o acesso é só pelo NPM (sobre-mim-app:3000).
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1']
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  internal_net:
+    external: true

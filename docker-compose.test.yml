@@ -1,0 +1,99 @@
+# Testes — projeto "sobre-mim-test". Redes próprias, sem portas publicadas,
+# dados efémeros (nunca data/). Ver README.md.
+name: sobre-mim-test
+
+services:
+  # Lint + testes unitários e de API (Vitest)
+  api-tests:
+    build:
+      context: .
+      target: build
+    command: ['sh', '-c', 'npm run lint && npm test']
+    networks: [test_net]
+
+  # ---- Perfil e2e: app (Dockerfile de produção) + Keycloak de testes + Playwright/Lighthouse ----
+  keycloak:
+    profiles: [e2e]
+    image: quay.io/keycloak/keycloak:26.8.3
+    command:
+      - start-dev
+      - --import-realm
+      - --spi-theme--cache-themes=false
+      - --spi-theme--cache-templates=false
+      - --spi-theme--static-max-age=-1
+    environment:
+      # Keycloak descartável, só acessível dentro da rede de testes.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://keycloak:8080
+      KC_HEALTH_ENABLED: 'true'
+    volumes:
+      - ./keycloak/realm-test.json:/opt/keycloak/data/import/realm-test.json:ro
+      - ./keycloak-theme/sobre-mim:/opt/keycloak/themes/sobre-mim:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    networks: [e2e_net]
+
+  # Serviço "web" (não "app": o Chromium força HTTPS no TLD .app, que tem HSTS pré-carregado).
+  web:
+    profiles: [e2e]
+    build:
+      context: .
+    environment:
+      PORT: '3000'
+      DATA_DIR: /app/data
+      OIDC_ISSUER_URL: http://keycloak:8080/realms/pessoal
+      OIDC_JWKS_URI: http://keycloak:8080/realms/pessoal/protocol/openid-connect/certs
+      OIDC_CLIENT_ID: sobre-mim-web
+      OIDC_REQUIRED_ROLE: sobre-mim
+      TRUST_PROXY: 'false'
+      # Origem pública "localhost": o Lighthouse corre por um túnel localhost:3000 → web:3000
+      # (HTTP em localhost conta como seguro) e o canonical tem de apontar para o mesmo endereço.
+      APP_ORIGIN: http://localhost:3000
+    # Como em produção: filesystem só de leitura, sem capacidades.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/data:uid=1000,gid=1000,mode=0750
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks: [e2e_net]
+
+  playwright:
+    profiles: [e2e]
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    user: '1000:1000'
+    working_dir: /e2e
+    environment:
+      HOME: /tmp
+      CI: '1'
+      BASE_URL: http://web:3000
+      KC_URL: http://keycloak:8080
+      npm_config_update_notifier: 'false'
+    volumes:
+      - ./e2e:/e2e
+    command:
+      ['sh', '-c', 'npm ci --no-audit --no-fund && npx playwright test && node lighthouse.mjs']
+    depends_on:
+      web:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks: [e2e_net]
+
+networks:
+  test_net: {}
+  e2e_net: {}
