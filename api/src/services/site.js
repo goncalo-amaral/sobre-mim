@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { buildSiteModel, mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { UI, LANG_PATH } from '@sm/shared/i18n.js';
 import { LANGS } from '@sm/shared/schema.js';
+import { currentMonth } from '@sm/shared/format.js';
 import { markdownToText, withMarkdownHtml } from '@sm/shared/markdown.js';
 import { writeFileAtomic, writeJsonAtomic, readJson, exists } from '../lib/atomic.js';
 import { shortHash } from '../lib/ids.js';
@@ -40,7 +41,6 @@ const FALLBACK_TEMPLATE = `<!doctype html>
   </head>
   <body>
     <div id="root"><!--app-html--></div>
-    <!--app-data-->
   </body>
 </html>
 `;
@@ -64,7 +64,14 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     const templateFile = path.join(clientDir, 'index.html');
     if ((await exists(templateFile)) && (await exists(ssrEntry))) {
       const mod = await import(pathToFileURL(ssrEntry).href);
-      r = { template: await fs.readFile(templateFile, 'utf8'), render: mod.render };
+      // Fonte principal (Inter, latin) do build: pré-carregada para não haver troca visível (CLS).
+      const assets = await fs.readdir(path.join(clientDir, 'assets')).catch(() => []);
+      const font = assets.find((f) => /^inter-latin-wght-normal-[\w-]+\.woff2$/.test(f));
+      r = {
+        template: await fs.readFile(templateFile, 'utf8'),
+        render: mod.render,
+        font: font ? `/assets/${font}` : null,
+      };
     } else {
       // Sem build do frontend (testes da API): HTML mínimo, só com o essencial para SEO.
       r = {
@@ -80,7 +87,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     return `:root{--sm-accent-light:${accent.light};--sm-accent-dark:${accent.dark}}\n`;
   }
 
-  function head(model, lang, files) {
+  function head(model, lang, files, font) {
     const t = UI[lang];
     const other = lang === 'pt' ? 'en' : 'pt';
     const url = `${appOrigin}${LANG_PATH[lang]}`;
@@ -140,6 +147,11 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       );
     }
     tags.push(`<link rel="stylesheet" href="/${files.accent}" />`);
+    if (font) {
+      tags.push(
+        `<link rel="preload" as="font" type="font/woff2" href="${esc(font)}" crossorigin />`,
+      );
+    }
     if (model.profile.photo) {
       // A foto do hero é o maior elemento acima da dobra (LCP): pré-carregar.
       const p = model.profile.photo;
@@ -155,7 +167,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
 
   /** Gera as páginas a partir do conteúdo publicado. */
   async function generate() {
-    const { template, render } = await loadRenderer();
+    const { template, render, font } = await loadRenderer();
     const published = store.getAll('published');
     const model = buildSiteModel(published, store.getMedia().items);
     await fs.mkdir(dir, { recursive: true, mode: 0o750 });
@@ -171,13 +183,8 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       const pageModel = { ...withMarkdownHtml(model), lang, cv: files.cv[lang] };
       const html = template
         .replace(/<html lang="[^"]*"/, `<html lang="${UI[lang].htmlLang}"`)
-        .replace('<!--app-head-->', head(pageModel, lang, files))
-        .replace('<!--app-html-->', () => render(pageModel, lang))
-        .replace(
-          '<!--app-data-->',
-          () =>
-            `<script type="application/json" id="site-data">${jsonForScript(pageModel)}</script>`,
-        );
+        .replace('<!--app-head-->', head(pageModel, lang, files, font))
+        .replace('<!--app-html-->', () => render(pageModel, lang));
       await writeFileAtomic(path.join(dir, `${lang}.html`), html);
       pages[lang] = html;
     }
@@ -193,6 +200,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       buildId: shortHash(template),
       contentHash: shortHash(JSON.stringify([published, store.getMedia().items])),
       generatedAt: new Date().toISOString(),
+      asOf: model.asOf,
       ...files,
     };
     await writeJsonAtomic(stateFile, state);
@@ -214,7 +222,8 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       !prev ||
       !okFiles ||
       prev.buildId !== shortHash(template) ||
-      prev.contentHash !== contentHash
+      prev.contentHash !== contentHash ||
+      prev.asOf !== currentMonth()
     ) {
       return generate();
     }
@@ -224,8 +233,23 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     return state;
   }
 
+  /**
+   * As páginas dependem do mês ("Presente", certificações expiradas, ano do rodapé): na primeira
+   * visita de um mês novo, volta a gerar em segundo plano (serve a versão anterior entretanto).
+   */
+  let regenerating = null;
+  function refreshIfStale() {
+    if (regenerating || !state || state.asOf === currentMonth()) return;
+    regenerating = generate()
+      .catch((err) => console.error('[site] falhou a regeneração mensal:', err))
+      .finally(() => {
+        regenerating = null;
+      });
+  }
+
   /** HTML de uma língua, com o tema escolhido (cookie) já aplicado — sem script inline. */
   function page(lang, theme) {
+    refreshIfStale();
     const html = pages[lang];
     if (!html) return null;
     if (theme !== 'light' && theme !== 'dark') return html;

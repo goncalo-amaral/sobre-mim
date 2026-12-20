@@ -63,7 +63,15 @@ export function Contact({ model, lang, preview }) {
         <p>{t.contactIntro}</p>
         <SocialLinks social={model.social} className="social social--list" />
       </div>
-      <form className="card contact__form" onSubmit={onSubmit} noValidate={false}>
+      <form
+        className="card contact__form"
+        onSubmit={onSubmit}
+        data-send={f.send}
+        data-sending={f.sending}
+        data-sent={f.sent}
+        data-error={f.error}
+        data-too-many={f.tooMany}
+      >
         <div className="field">
           <label htmlFor={`${id}-name`}>{f.name}</label>
           <input

@@ -19,27 +19,28 @@ export function EditorBar({ draft }) {
         </Alert>
       )}
       <Paper withBorder shadow="md" p="sm" mt="xl" pos="sticky" bottom={8} style={{ zIndex: 10 }}>
-        <Group justify="space-between" gap="xs">
-          <Text size="sm" c="dimmed">
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed" visibleFrom="xs">
             {changed
               ? 'Alterações por guardar'
               : isDirty
                 ? 'Rascunho guardado, por publicar'
                 : 'Igual ao publicado'}
           </Text>
-          <Group gap="xs">
+          <Group gap="xs" wrap="nowrap" ml="auto">
             {!changed && isDirty && (
-              <Button variant="subtle" color="gray" onClick={discardDraft}>
-                Descartar rascunho
+              <Button variant="subtle" color="gray" size="sm" onClick={discardDraft}>
+                Descartar
               </Button>
             )}
             {changed && (
-              <Button variant="default" onClick={reset}>
+              <Button variant="default" size="sm" onClick={reset}>
                 Anular
               </Button>
             )}
             <Button
               leftSection={<IconDeviceFloppy size={18} />}
+              size="sm"
               onClick={save}
               loading={saving}
               disabled={!changed}

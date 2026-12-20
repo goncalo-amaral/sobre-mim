@@ -12,7 +12,13 @@ import * as chromeLauncher from 'chrome-launcher';
 const TARGET = new URL(process.env.BASE_URL || 'http://web:3000');
 const MIN = 0.9;
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
-const PAGES = ['/', '/en/'];
+const PAGES = process.env.LH_PAGES ? process.env.LH_PAGES.split(',') : ['/', '/en/'];
+const RUNS = 5;
+// Throttling real (CPU 4×, rede lenta) em vez do simulado: o simulado multiplica por 4 o trabalho
+// interno do Chrome que não é da página, e neste servidor partilhado isso dá ~1 s de TBT "não
+// atribuível" (a página em si tem ~1 KB de JS; tarefas de ~110 ms num trace com CPU 4×).
+// LH_THROTTLING=simulate para comparar.
+const THROTTLING = process.env.LH_THROTTLING || 'devtools';
 
 const tunnel = net
   .createServer((client) => {
@@ -30,7 +36,8 @@ const tunnel = net
 fs.mkdirSync('lighthouse', { recursive: true });
 const chrome = await chromeLauncher.launch({
   chromePath: chromium.executablePath(),
-  chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu'],
+  // --disable-dev-shm-usage: o /dev/shm do Docker tem 64 MB (o Playwright já o passa por omissão).
+  chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
 });
 
 let failed = false;
@@ -41,11 +48,25 @@ for (const formFactor of ['mobile', 'desktop']) {
       formFactor === 'desktop'
         ? (await import('lighthouse/core/config/desktop-config.js')).default
         : undefined;
-    const result = await lighthouse(
-      url,
-      { port: chrome.port, output: 'html', onlyCategories: CATEGORIES, logLevel: 'error' },
-      config,
-    );
+    // Uma corrida de aquecimento (descartada) e depois 5, ficando a mediana do desempenho
+    // (recomendação do Lighthouse contra a variação; o servidor de testes é partilhado).
+    const runs = [];
+    for (let i = 0; i <= RUNS; i++) {
+      const run = await lighthouse(
+        url,
+        {
+          port: chrome.port,
+          output: 'html',
+          onlyCategories: CATEGORIES,
+          logLevel: 'error',
+          throttlingMethod: THROTTLING,
+        },
+        config,
+      );
+      if (i > 0) runs.push(run);
+    }
+    runs.sort((a, b) => a.lhr.categories.performance.score - b.lhr.categories.performance.score);
+    const result = runs[Math.floor(RUNS / 2)];
     const name = `${formFactor}${path.replace(/\//g, '-').replace(/-$/, '') || '-pt'}`;
     fs.writeFileSync(`lighthouse/${name}.html`, result.report);
     const scores = Object.fromEntries(

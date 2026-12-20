@@ -102,15 +102,29 @@ body {
   font-size: 0.9em;
 }
 
+/* Enquanto a Inter carrega: Arial com as métricas da Inter, para o texto não saltar (CLS). */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 107.06%;
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+}
+:root {
+  --sm-font:
+    'Inter Variable', 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+}
+
 /* ------------------------------------------------------------------ Navegação */
 
 .nav {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--sm-bg) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  /* Fundo sólido: o blur (backdrop-filter) numa barra fixa custa muito em telemóveis fracos. */
+  background: var(--sm-bg);
   border-bottom: 1px solid var(--sm-border);
 }
 
@@ -193,6 +207,13 @@ body {
   padding: 0 var(--sm-space-4) var(--sm-space-4);
 }
 
+.nav__icon-close,
+.nav[data-open='true'] .nav__icon-menu {
+  display: none;
+}
+.nav[data-open='true'] .nav__icon-close {
+  display: block;
+}
 .nav[data-open='true'] .nav__menu {
   display: block;
 }
@@ -813,8 +834,6 @@ body {
     border-bottom: 0;
     border-right: 1px solid var(--sm-border);
     background: var(--sm-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .nav__bar {

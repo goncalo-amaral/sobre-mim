@@ -107,9 +107,12 @@ export function Nav({ model, lang, sections, preview }) {
           aria-expanded={open}
           aria-controls="nav-menu"
           aria-label={open ? t.close : t.menu}
+          data-label-open={t.menu}
+          data-label-close={t.close}
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? <IconX /> : <IconMenu />}
+          <IconMenu className="nav__icon-menu" />
+          <IconX className="nav__icon-close" />
         </button>
       </div>
       <nav id="nav-menu" className="nav__menu" aria-label={t.nav}>

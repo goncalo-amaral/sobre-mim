@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
+import compression from 'compression';
 import { createAuth } from './middleware/auth.js';
 import { securityHeaders } from './middleware/security.js';
 import { publicRoutes, limiter } from './routes/public.js';
@@ -41,6 +42,8 @@ export function createApp({
   app.set('trust proxy', config.trustProxy);
   app.set('etag', 'strong');
 
+  // Compressão (o NPM e a Cloudflare também comprimem; aqui ajuda no troço até ao NPM e nos testes).
+  app.use(compression());
   app.use(
     securityHeaders({
       appOrigin: config.appOrigin,

@@ -3,8 +3,9 @@
 Site pessoal e CV em <https://goncaloamaral.pt> (PT em `/`, EN em `/en/`), com back-office em `/admin`, só para mim.
 Não há base de dados: os dados e as imagens ficam em `data/` (JSON + media). Login pelo Keycloak partilhado da VPS.
 
-- `web/`: React + Vite. O site público (`index.html`, `src/public/`) é pré-renderizado no servidor e hidratado no
-  browser, sem `keycloak-js`. O back-office (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
+- `web/`: React + Vite. O site público (`index.html`, `src/public/`) é HTML gerado no servidor com React (sem
+  hidratação nem `keycloak-js`): no browser só corre `src/public/enhance.js` (~1 KB: tema, menu, scroll spy, formulário).
+  As páginas regeneram-se ao publicar, no arranque e na primeira visita de cada mês novo ("Presente", rodapé). O back-office (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
 - `api/`: Node 24 + Express. Guarda os JSON (escrita atómica, lock, histórico) e valida o JWT com `jose`. Gera o HTML
   público (SSR com o mesmo React), o CV em PDF (`pdfkit`), a imagem de partilha e as imagens WebP (`sharp`).
 - `shared/`: schemas `zod` (validação no browser e na API), markdown seguro, textos PT/EN e tokens de design (`tokens.css`).
@@ -51,10 +52,14 @@ docker compose -f docker-compose.test.yml -p sobre-mim-test run --rm --build api
 # Sem portas publicadas; limpa no fim (down -v).
 scripts/test-e2e.sh
 scripts/test-e2e.sh --project=public-webkit-mobile     # só um projeto do Playwright
+scripts/test-e2e.sh lighthouse                         # só o Lighthouse
 ```
 
 - Capturas de ecrã: `e2e/screenshots/` (site PT/EN, telemóvel/computador, claro/escuro; back-office; login).
-- Relatórios do Lighthouse: `e2e/lighthouse/*.html`.
+- Relatórios do Lighthouse: `e2e/lighthouse/*.html` (mediana de 5 corridas, depois de uma de aquecimento). Usa
+  throttling real (`devtools`, CPU 4×): o simulado conta como bloqueio ~1 s de trabalho interno do Chrome que, neste
+  servidor partilhado, não é da página (`LH_THROTTLING=simulate scripts/test-e2e.sh lighthouse` para comparar). Depois
+  de cada deploy, confirmar no PageSpeed Insights com o site real.
 - O build da imagem (`Dockerfile`) também corre o lint, o build e os testes: se algum falhar, a imagem não é criada.
 
 Para instalar dependências ou formatar o código sem Node no servidor:
