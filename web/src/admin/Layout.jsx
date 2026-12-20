@@ -232,7 +232,7 @@ export function Layout() {
                   href={accountUrl()}
                   leftSection={<IconUserCircle size={16} />}
                 >
-                  Gerir conta (passkeys)
+                  Gerir conta
                 </Menu.Item>
                 <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={logout}>
                   Terminar sessão
