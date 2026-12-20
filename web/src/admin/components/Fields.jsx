@@ -1,0 +1,225 @@
+/** Campos reutilizados nos formulários: PT e EN lado a lado, mês, markdown com pré-visualização, imagem. */
+import { useState } from 'react';
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Group,
+  Image,
+  Input,
+  SegmentedControl,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+} from '@mantine/core';
+import { IconPhoto, IconX } from '@tabler/icons-react';
+import { renderMarkdown } from '@sm/shared/markdown.js';
+import { mediaPick, mediaUrl } from '@sm/shared/content.js';
+import { MediaPickerModal } from './MediaPickerModal.jsx';
+
+const LANG_LABEL = { pt: 'PT', en: 'EN' };
+
+/** Texto nas duas línguas (lado a lado no computador, um por baixo do outro no telemóvel). */
+export function LocalizedInput({
+  label,
+  value,
+  onChange,
+  errors = {},
+  path,
+  multiline,
+  maxLength,
+  required,
+  description,
+}) {
+  const Field = multiline ? Textarea : TextInput;
+  return (
+    <Input.Wrapper label={label} description={description} required={required}>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs" mt={4}>
+        {['pt', 'en'].map((lang) => (
+          <Field
+            key={lang}
+            aria-label={`${label} (${LANG_LABEL[lang]})`}
+            leftSection={
+              <Badge size="xs" variant="light">
+                {LANG_LABEL[lang]}
+              </Badge>
+            }
+            leftSectionWidth={44}
+            value={value[lang]}
+            maxLength={maxLength}
+            autosize={multiline || undefined}
+            minRows={multiline ? 2 : undefined}
+            error={errors[`${path}.${lang}`]}
+            onChange={(e) => onChange({ ...value, [lang]: e.currentTarget.value })}
+          />
+        ))}
+      </SimpleGrid>
+    </Input.Wrapper>
+  );
+}
+
+/** Markdown nas duas línguas, com separador Editar / Pré-visualizar. */
+export function LocalizedMarkdown({ label, value, onChange, errors = {}, path, maxLength = 8000 }) {
+  const [mode, setMode] = useState('edit');
+  return (
+    <Input.Wrapper
+      label={
+        <Group gap="xs" component="span">
+          {label}
+          <Text span size="xs" c="dimmed">
+            (markdown: **negrito**, *itálico*, - listas, [link](https://…))
+          </Text>
+        </Group>
+      }
+    >
+      <SegmentedControl
+        mt={4}
+        size="xs"
+        value={mode}
+        onChange={setMode}
+        data={[
+          { value: 'edit', label: 'Editar' },
+          { value: 'preview', label: 'Pré-visualizar' },
+        ]}
+      />
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs" mt="xs">
+        {['pt', 'en'].map((lang) =>
+          mode === 'edit' ? (
+            <Textarea
+              key={lang}
+              aria-label={`${label} (${LANG_LABEL[lang]})`}
+              label={LANG_LABEL[lang]}
+              autosize
+              minRows={4}
+              maxRows={18}
+              maxLength={maxLength}
+              value={value[lang]}
+              error={errors[`${path}.${lang}`]}
+              onChange={(e) => onChange({ ...value, [lang]: e.currentTarget.value })}
+            />
+          ) : (
+            <Card key={lang} withBorder padding="sm">
+              <Text size="xs" fw={700} c="dimmed" mb={4}>
+                {LANG_LABEL[lang]}
+              </Text>
+              {/* HTML seguro: markdown-it com html desligado e links filtrados. */}
+              <div
+                className="md-preview"
+                dangerouslySetInnerHTML={{ __html: renderMarkdown(value[lang]) }}
+              />
+            </Card>
+          ),
+        )}
+      </SimpleGrid>
+    </Input.Wrapper>
+  );
+}
+
+/** Mês AAAA-MM (texto, porque o input type="month" não existe no Firefox nem no Safari). */
+export function MonthInput({
+  label,
+  value,
+  onChange,
+  error,
+  required,
+  nullable,
+  nullLabel = 'Atual',
+}) {
+  return (
+    <Group align="flex-end" gap="xs" wrap="nowrap">
+      <TextInput
+        label={label}
+        placeholder="AAAA-MM"
+        inputMode="numeric"
+        maxLength={7}
+        required={required}
+        value={value ?? ''}
+        disabled={nullable && value === null}
+        error={error}
+        style={{ flex: 1 }}
+        onChange={(e) => {
+          let v = e.currentTarget.value.replace(/[^\d-]/g, '');
+          if (/^\d{5,}$/.test(v)) v = `${v.slice(0, 4)}-${v.slice(4, 6)}`;
+          onChange(v);
+        }}
+      />
+      {nullable && (
+        <Button
+          variant={value === null ? 'filled' : 'default'}
+          onClick={() => onChange(value === null ? '' : null)}
+          aria-pressed={value === null}
+        >
+          {nullLabel}
+        </Button>
+      )}
+    </Group>
+  );
+}
+
+/** Escolha de uma imagem da biblioteca (ou envio de uma nova). */
+export function MediaField({ label, value, onChange, media, onUploaded, error, description }) {
+  const [open, setOpen] = useState(false);
+  const item = value ? media.find((m) => m.id === value) : null;
+  return (
+    <Input.Wrapper label={label} description={description} error={error}>
+      <Group mt={4} align="center">
+        <Box
+          w={96}
+          h={96}
+          bg="var(--mantine-color-default-hover)"
+          style={{ borderRadius: 8, overflow: 'hidden', display: 'grid', placeItems: 'center' }}
+        >
+          {item ? (
+            <Image
+              src={mediaUrl(item.id, mediaPick(item, 320))}
+              alt={item.alt.pt}
+              w={96}
+              h={96}
+              fit="cover"
+            />
+          ) : (
+            <IconPhoto size={32} opacity={0.4} aria-hidden />
+          )}
+        </Box>
+        <Stack gap={6}>
+          <Button variant="default" size="xs" onClick={() => setOpen(true)}>
+            {item ? 'Trocar imagem' : 'Escolher imagem'}
+          </Button>
+          {item && (
+            <Button
+              variant="subtle"
+              color="red"
+              size="xs"
+              leftSection={<IconX size={14} />}
+              onClick={() => onChange(null)}
+            >
+              Remover
+            </Button>
+          )}
+        </Stack>
+      </Group>
+      <MediaPickerModal
+        opened={open}
+        onClose={() => setOpen(false)}
+        media={media}
+        onUploaded={onUploaded}
+        onPick={(id) => {
+          onChange(id);
+          setOpen(false);
+        }}
+      />
+    </Input.Wrapper>
+  );
+}
+
+export function RemoveButton({ onClick, label = 'Remover' }) {
+  return (
+    <ActionIcon variant="subtle" color="red" onClick={onClick} aria-label={label}>
+      <IconX size={16} />
+    </ActionIcon>
+  );
+}

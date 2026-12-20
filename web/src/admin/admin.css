@@ -1,0 +1,42 @@
+/* Ajustes do back-office (o resto é Mantine). */
+body {
+  margin: 0;
+}
+
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 1rem;
+  background: #fff4d6;
+  color: #3d2c00;
+  border-bottom: 1px solid #e6c56a;
+  font: 500 0.95rem/1.4 var(--sm-font);
+}
+
+.preview-banner a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.md-preview {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.md-preview > * + * {
+  margin-top: 0.6em;
+}
+
+.md-preview ul {
+  padding-left: 1.25em;
+}
+
+.sortable-handle {
+  cursor: grab;
+  touch-action: none;
+}
