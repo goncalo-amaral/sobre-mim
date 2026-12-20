@@ -15,6 +15,39 @@ import { OG_RE } from './services/og.js';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
+/**
+ * Com o site desligado, só isto continua acessível a todos: o back-office, a API (menos o contacto), o
+ * build do frontend (/assets) e os ícones/CSS da raiz. Tudo o resto responde 503 — lista de permitidos,
+ * para uma rota pública nova não ficar exposta por esquecimento.
+ */
+const OFFLINE_ALLOWED =
+  /^\/(?:admin(?:\/.*)?|assets\/.*|api\/(?!public\/contact(?:\/|$)).*|favicon\.(?:ico|svg)|apple-touch-icon\.png|icon-\d+\.png|404\.css|accent-[a-f0-9]{12}\.css)$/;
+
+/**
+ * Imagens e PDF do CV pedidos pelas páginas do back-office (pré-visualização, Imagens, Configurações).
+ * Não é um controlo de acesso forte (os cabeçalhos podem ser forjados): é para o back-office continuar
+ * a funcionar sem expor os ficheiros a quem visita o site ou segue um link direto.
+ */
+function fromAdmin(req) {
+  if (req.get('sec-fetch-site') !== 'same-origin') return false;
+  try {
+    return new URL(req.get('referer') || '').pathname.startsWith('/admin');
+  } catch {
+    return false;
+  }
+}
+
+function offlinePage(lang) {
+  const t = {
+    pt: ['Site temporariamente indisponível', 'Volte a tentar mais tarde.'],
+    en: ['Site temporarily unavailable', 'Please try again later.'],
+  }[lang];
+  return `<!doctype html>
+<html lang="${lang === 'pt' ? 'pt-PT' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${t[0]}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/404.css"></head>
+<body><main><h1>${t[0]}</h1><p class="note">${t[1]}</p></main></body></html>`;
+}
+
 /** Lê o cookie do tema sem dependências. */
 function themeCookie(req) {
   const m = /(?:^|;\s*)theme=(light|dark)(?:;|$)/.exec(req.get('cookie') || '');
@@ -22,7 +55,7 @@ function themeCookie(req) {
 }
 
 /**
- * @param {{ config: any, store: any, site: any, cv: any, audit: any, backup: any,
+ * @param {{ config: any, store: any, site: any, cv: any, audit: any, backup: any, status: any,
  *           keySet?: any, log?: boolean, contactLimit?: number, now?: () => number }} deps
  */
 export function createApp({
@@ -32,6 +65,7 @@ export function createApp({
   cv,
   audit,
   backup,
+  status,
   keySet,
   log = true,
   contactLimit,
@@ -65,6 +99,27 @@ export function createApp({
     });
   }
 
+  // ------------------------------------------------------------------------ Site desligado
+  // 503 temporário (nunca 403/404: o fail2ban conta-os), sem cache e com noindex.
+  app.use((req, res, next) => {
+    // Em minúsculas: as rotas do Express não distinguem maiúsculas (/api/public/Contact também chega lá).
+    const p = req.path.toLowerCase();
+    if (status.isOnline() || OFFLINE_ALLOWED.test(p)) return next();
+    if (/^\/(?:media|cv)\//.test(p) && fromAdmin(req)) return next();
+    res.status(503).set({
+      'Retry-After': '3600',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+    });
+    if (req.path.startsWith('/api/')) {
+      return res.json({ error: 'O site está temporariamente indisponível.' });
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.end();
+    const lang = /^\/en(?:\/|$)/.test(req.path) ? 'en' : 'pt';
+    if (!req.accepts('html')) return res.type('text/plain').send('Service unavailable');
+    res.type('html').send(offlinePage(lang));
+  });
+
   // ------------------------------------------------------------------------ API
   const api = express.Router();
   // Sem middleware CORS: a app é uma só origem, por isso o browser bloqueia pedidos de outras.
@@ -85,7 +140,15 @@ export function createApp({
   api.use('/public', publicRoutes({ config, store, contactLimit, now }));
   api.use(
     '/admin',
-    adminRoutes({ store, site, audit, backup, cv, requireAuth: createAuth(config.oidc, keySet) }),
+    adminRoutes({
+      store,
+      site,
+      audit,
+      backup,
+      cv,
+      status,
+      requireAuth: createAuth(config.oidc, keySet),
+    }),
   );
   api.use((req, res) => res.status(404).json({ error: 'Não encontrado' }));
   api.use((err, req, res, _next) => {

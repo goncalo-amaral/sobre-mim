@@ -36,3 +36,9 @@ a {
   display: inline-block;
   padding: 0.75rem 0;
 }
+
+.note {
+  margin: 0;
+  max-width: 32rem;
+  color: light-dark(#545b62, #a3abb3);
+}

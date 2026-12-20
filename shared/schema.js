@@ -306,6 +306,23 @@ export const MediaFileSchema = z
 
 export const MediaUpdateSchema = z.object({ alt: localized(200) }).strict();
 
+/**
+ * Disponibilidade do site público (data/site-status.json). Fica fora do conteúdo (sem rascunho/publicar,
+ * efeito imediato) e fora do backup: é um estado de operação, não conteúdo. Sem ficheiro = site ligado.
+ */
+export const SiteStatusSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    version: z.number().int().min(0),
+    online: z.boolean(),
+    changedAt: z.string().datetime().nullable(),
+  })
+  .strict();
+
+export const SiteStatusUpdateSchema = z
+  .object({ version: z.number().int().min(0), online: z.boolean() })
+  .strict();
+
 export const ContactInputSchema = z
   .object({
     name: text(100).min(2, 'Indica o teu nome'),

@@ -48,6 +48,7 @@ import { useContent, reportError } from './ContentContext.jsx';
 import { api } from './api.js';
 import { accountUrl, logout, userInfo } from './auth.js';
 import { NoAccess } from './NoAccess.jsx';
+import { OfflineBanner } from './components/SiteStatus.jsx';
 
 export const DOMAIN_LABELS = {
   profile: 'Perfil e sobre mim',
@@ -282,6 +283,7 @@ export function Layout() {
           </Center>
         ) : (
           <div data-testid="admin-ready">
+            <OfflineBanner />
             <Outlet />
           </div>
         )}

@@ -30,7 +30,7 @@ const check = (schema, value) => {
 /**
  * @param {{ store: any, site: any, audit: any, backup: any, cv: any, requireAuth: any }} deps
  */
-export function adminRoutes({ store, site, audit, backup, cv, requireAuth }) {
+export function adminRoutes({ store, site, audit, backup, cv, status, requireAuth }) {
   const router = express.Router();
   router.use(requireAuth);
 
@@ -57,6 +57,7 @@ export function adminRoutes({ store, site, audit, backup, cv, requireAuth }) {
       messages: { total: messages.length, unread: messages.filter((m) => !m.read).length },
       media: store.getMedia().items.length,
       generatedAt: site.state()?.generatedAt ?? null,
+      siteOnline: status.isOnline(),
     });
   });
 
@@ -72,7 +73,19 @@ export function adminRoutes({ store, site, audit, backup, cv, requireAuth }) {
       published: store.getAll('published'),
       dirty: store.dirtyDomains(),
       media: store.getMedia().items,
+      siteStatus: status.get(),
     });
+  });
+
+  // --------------------------------------------------------------------- Disponibilidade do site
+
+  router.get('/site-status', (req, res) => res.json(status.get()));
+
+  router.put('/site-status', async (req, res) => {
+    const before = status.get().online;
+    const out = await status.set(req.body);
+    if (out.online !== before) audit.log(req, out.online ? 'site.online' : 'site.offline', {});
+    res.json(out);
   });
 
   router.get('/content/:domain', (req, res) => res.json(store.getContent(req.params.domain)));

@@ -36,6 +36,13 @@ Não há Node.js no servidor: tudo corre em containers.
 - **Contacto.** O formulário tem honeypot, tempo mínimo de 3 s e limites de 5 mensagens por IP a cada 15 min e de 60
   por hora no total, sempre com resposta 429. As mensagens ficam em `data/messages.json` (no máximo 1000) e
   leem-se em *Mensagens*.
+- **Desligar o site.** Em *Configurações → Disponibilidade do site* (efeito imediato, sem Publicar; fica no registo de
+  auditoria). Desligado, tudo o que não é back-office responde **503** com `Retry-After: 3600`, `no-store` e `noindex`
+  ("Site temporariamente indisponível"): páginas, `/media`, `/cv`, imagem OG, sitemap, robots e o `POST` do contacto.
+  Nunca 403/404, que o fail2ban conta. Continuam o `/admin`, a API do back-office, `/api/health` e os ficheiros do build.
+  As imagens e os PDF passam quando pedidos por páginas do `/admin` (`Sec-Fetch-Site` + `Referer`), para a
+  pré-visualização funcionar. Os ficheiros já em cache nos browsers ou na Cloudflare podem durar até 4 h. O estado
+  fica em `data/site-status.json` (sem ficheiro = ligado; fora do `.zip` de backup).
 - **Segurança.** CSP sem `unsafe-inline` nos scripts. A CSP do site público não fala com o Keycloak; a do back-office
   tem `connect-src` para `https://auth.goncaloamaral.pt`. Tem ainda `frame-ancestors 'none'`, `nosniff`,
   `Referrer-Policy` e `Permissions-Policy`. O HSTS é posto pelo NPM, não pela app. Não há CORS (uma só origem) e

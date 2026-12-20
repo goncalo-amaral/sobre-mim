@@ -67,9 +67,13 @@ export function ContentProvider({ children }) {
     setState((s) => ({ ...s, media: typeof updater === 'function' ? updater(s.media) : updater }));
   }, []);
 
+  const setSiteStatus = useCallback((siteStatus) => {
+    setState((s) => ({ ...s, siteStatus }));
+  }, []);
+
   const value = useMemo(
-    () => ({ state, error, reload, saveDraft, discard, setMedia }),
-    [state, error, reload, saveDraft, discard, setMedia],
+    () => ({ state, error, reload, saveDraft, discard, setMedia, setSiteStatus }),
+    [state, error, reload, saveDraft, discard, setMedia, setSiteStatus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

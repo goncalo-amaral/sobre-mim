@@ -8,10 +8,11 @@ const config = loadConfig();
 const store = createStore({ dataDir: config.dataDir, seedDir: config.seedDir });
 await store.init();
 
-const { site, cv, audit, backup } = createServices({ config, store });
+const { site, cv, audit, backup, status } = createServices({ config, store });
 await site.ensure();
+await status.load();
 
-const app = createApp({ config, store, site, cv, audit, backup });
+const app = createApp({ config, store, site, cv, audit, backup, status });
 
 // Escuta em :: (IPv4 e IPv6). Se o IPv6 estiver desligado no container, usa 0.0.0.0.
 let server;

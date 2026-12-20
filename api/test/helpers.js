@@ -60,6 +60,7 @@ export async function setup(overrides = {}) {
   await store.init();
   const services = createServices({ config, store });
   await services.site.ensure();
+  await services.status.load();
   const app = createApp({
     config,
     store,

@@ -4,6 +4,7 @@ import { createCv } from './cv.js';
 import { createOg } from './og.js';
 import { createAudit } from './audit.js';
 import { createBackup } from './backup.js';
+import { createStatus } from './status.js';
 
 /**
  * @param {{ config: any, store: any, renderer?: any }} deps
@@ -24,5 +25,6 @@ export function createServices({ config, store, renderer }) {
     cv,
     audit: createAudit({ dir: store.paths.audit }),
     backup: createBackup({ store }),
+    status: createStatus({ store }),
   };
 }

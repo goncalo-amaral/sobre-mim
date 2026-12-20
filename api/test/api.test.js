@@ -522,3 +522,87 @@ describe('páginas públicas e cabeçalhos', () => {
     expect((await request(env.app).get('/api/health')).body).toEqual({ status: 'ok' });
   });
 });
+
+describe('site desligado', () => {
+  const setOnline = async (online, version) =>
+    request(env.app)
+      .put('/api/admin/site-status')
+      .set(await auth())
+      .send({ online, version });
+
+  it('por omissão está ligado; desligar exige login e a versão certa (409)', async () => {
+    expect((await request(env.app).put('/api/admin/site-status').send({})).status).toBe(401);
+    const st = await request(env.app)
+      .get('/api/admin/site-status')
+      .set(await auth());
+    expect(st.body).toMatchObject({ online: true, version: 0 });
+    expect((await setOnline(false, 7)).status).toBe(409);
+    expect((await setOnline('não', 0)).status).toBe(400);
+    const off = await setOnline(false, 0);
+    expect(off.body).toMatchObject({ online: false, version: 1 });
+    // Fica guardado: sobrevive a um reinício.
+    await env.status.load();
+    expect(env.status.isOnline()).toBe(false);
+  });
+
+  it('páginas, media, CV, OG, sitemap, robots e contacto → 503 (nunca 403/404)', async () => {
+    const { cv, og } = env.site.state();
+    await setOnline(false, 0);
+    for (const url of [
+      '/',
+      '/en/',
+      '/en',
+      '/sitemap.xml',
+      '/robots.txt',
+      `/cv/${cv.pt}`,
+      `/${og}`,
+      '/media/0123456789abcdef-640.webp',
+      '/nao-existe',
+      '/MEDIA/0123456789abcdef-640.webp',
+    ]) {
+      const res = await request(env.app).get(url);
+      expect(res.status, url).toBe(503);
+      expect(res.headers['retry-after']).toBe('3600');
+      expect(res.headers['cache-control']).toBe('no-store');
+    }
+    const page = await request(env.app).get('/en/');
+    expect(page.text).toContain('Site temporarily unavailable');
+    expect(page.text).toContain('noindex');
+    for (const url of ['/api/public/contact', '/api/public/Contact', '/api/public/contact/']) {
+      const res = await request(env.app).post(url).send({});
+      expect(res.status, url).toBe(503);
+    }
+  });
+
+  it('o back-office, a API e o health continuam; media do back-office passa', async () => {
+    await setOnline(false, 0);
+    expect((await request(env.app).get('/api/health')).status).toBe(200);
+    expect((await request(env.app).get('/api/public/config')).status).toBe(200);
+    expect((await request(env.app).get('/favicon.ico')).status).not.toBe(503);
+    expect(
+      (
+        await request(env.app)
+          .get('/api/admin/content')
+          .set(await auth())
+      ).status,
+    ).toBe(200);
+    const { cv } = env.site.state();
+    const fromAdmin = await request(env.app)
+      .get(`/cv/${cv.pt}`)
+      .set('Sec-Fetch-Site', 'same-origin')
+      .set('Referer', 'https://goncaloamaral.pt/admin/configuracoes');
+    expect(fromAdmin.status).toBe(200);
+    const fromSite = await request(env.app)
+      .get(`/cv/${cv.pt}`)
+      .set('Sec-Fetch-Site', 'same-origin')
+      .set('Referer', 'https://goncaloamaral.pt/');
+    expect(fromSite.status).toBe(503);
+  });
+
+  it('voltar a ligar repõe tudo', async () => {
+    await setOnline(false, 0);
+    await setOnline(true, 1);
+    expect((await request(env.app).get('/')).status).toBe(200);
+    expect((await request(env.app).get('/nao-existe')).status).toBe(404);
+  });
+});

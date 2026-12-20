@@ -22,6 +22,7 @@ import { api } from '../api.js';
 import { EditorBar } from '../components/EditorBar.jsx';
 import { SortableList } from '../components/SortableList.jsx';
 import { LocalizedInput, MediaField } from '../components/Fields.jsx';
+import { SiteStatusCard } from '../components/SiteStatus.jsx';
 
 /** Contraste WCAG entre duas cores #rrggbb. */
 export function contrast(a, b) {
@@ -63,6 +64,8 @@ export function SettingsPage() {
   return (
     <Stack>
       <Title order={2}>Configurações</Title>
+
+      <SiteStatusCard />
 
       <Paper withBorder p="md">
         <Title order={3} size="h4" mb="xs">
