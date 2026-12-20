@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "name": "Gonçalo Amaral",
+    "headline": {
+      "pt": "Engenheiro de Sistemas e Cibersegurança",
+      "en": "Systems & Cybersecurity Engineer"
+    },
+    "tagline": {
+      "pt": "Desenho, automatizo e protejo infraestruturas — do servidor à cloud.",
+      "en": "I design, automate and secure infrastructure — from bare metal to the cloud."
+    },
+    "location": {
+      "pt": "Portugal",
+      "en": "Portugal"
+    },
+    "photo": null,
+    "about": {
+      "pt": "Texto de exemplo. Edita-o no **back-office** em `/admin`.\n\nGosto de sistemas simples, bem documentados e seguros por omissão. Trabalho com Linux, redes, contentores e automação, e acompanho de perto a área da cibersegurança.\n\n- Infraestrutura como código\n- Observabilidade e resposta a incidentes\n- Boas práticas de segurança",
+      "en": "Sample text. Edit it in the **back office** at `/admin`.\n\nI like systems that are simple, well documented and secure by default. I work with Linux, networking, containers and automation, and I follow the cybersecurity field closely.\n\n- Infrastructure as code\n- Observability and incident response\n- Security best practices"
+    }
+  },
+  "published": {
+    "name": "Gonçalo Amaral",
+    "headline": {
+      "pt": "Engenheiro de Sistemas e Cibersegurança",
+      "en": "Systems & Cybersecurity Engineer"
+    },
+    "tagline": {
+      "pt": "Desenho, automatizo e protejo infraestruturas — do servidor à cloud.",
+      "en": "I design, automate and secure infrastructure — from bare metal to the cloud."
+    },
+    "location": {
+      "pt": "Portugal",
+      "en": "Portugal"
+    },
+    "photo": null,
+    "about": {
+      "pt": "Texto de exemplo. Edita-o no **back-office** em `/admin`.\n\nGosto de sistemas simples, bem documentados e seguros por omissão. Trabalho com Linux, redes, contentores e automação, e acompanho de perto a área da cibersegurança.\n\n- Infraestrutura como código\n- Observabilidade e resposta a incidentes\n- Boas práticas de segurança",
+      "en": "Sample text. Edit it in the **back office** at `/admin`.\n\nI like systems that are simple, well documented and secure by default. I work with Linux, networking, containers and automation, and I follow the cybersecurity field closely.\n\n- Infrastructure as code\n- Observability and incident response\n- Security best practices"
+    }
+  }
+}

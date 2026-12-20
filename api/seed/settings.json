@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "sections": [
+      {
+        "id": "about",
+        "visible": true
+      },
+      {
+        "id": "experience",
+        "visible": true
+      },
+      {
+        "id": "skills",
+        "visible": true
+      },
+      {
+        "id": "projects",
+        "visible": true
+      },
+      {
+        "id": "certifications",
+        "visible": true
+      },
+      {
+        "id": "education",
+        "visible": true
+      },
+      {
+        "id": "languages",
+        "visible": true
+      },
+      {
+        "id": "contact",
+        "visible": true
+      }
+    ],
+    "seo": {
+      "title": {
+        "pt": "Gonçalo Amaral — Sistemas e Cibersegurança",
+        "en": "Gonçalo Amaral — Systems & Cybersecurity"
+      },
+      "description": {
+        "pt": "Sobre mim e CV de Gonçalo Amaral: experiência, competências, certificações e projetos.",
+        "en": "About me and CV of Gonçalo Amaral: experience, skills, certifications and projects."
+      },
+      "ogImage": null,
+      "indexable": true
+    },
+    "social": {
+      "email": "",
+      "linkedin": "",
+      "github": "",
+      "website": ""
+    },
+    "accent": {
+      "light": "#0f6b5c",
+      "dark": "#5ad1b9"
+    },
+    "cv": {
+      "pt": {
+        "mode": "generated",
+        "file": null
+      },
+      "en": {
+        "mode": "generated",
+        "file": null
+      }
+    }
+  },
+  "published": {
+    "sections": [
+      {
+        "id": "about",
+        "visible": true
+      },
+      {
+        "id": "experience",
+        "visible": true
+      },
+      {
+        "id": "skills",
+        "visible": true
+      },
+      {
+        "id": "projects",
+        "visible": true
+      },
+      {
+        "id": "certifications",
+        "visible": true
+      },
+      {
+        "id": "education",
+        "visible": true
+      },
+      {
+        "id": "languages",
+        "visible": true
+      },
+      {
+        "id": "contact",
+        "visible": true
+      }
+    ],
+    "seo": {
+      "title": {
+        "pt": "Gonçalo Amaral — Sistemas e Cibersegurança",
+        "en": "Gonçalo Amaral — Systems & Cybersecurity"
+      },
+      "description": {
+        "pt": "Sobre mim e CV de Gonçalo Amaral: experiência, competências, certificações e projetos.",
+        "en": "About me and CV of Gonçalo Amaral: experience, skills, certifications and projects."
+      },
+      "ogImage": null,
+      "indexable": true
+    },
+    "social": {
+      "email": "",
+      "linkedin": "",
+      "github": "",
+      "website": ""
+    },
+    "accent": {
+      "light": "#0f6b5c",
+      "dark": "#5ad1b9"
+    },
+    "cv": {
+      "pt": {
+        "mode": "generated",
+        "file": null
+      },
+      "en": {
+        "mode": "generated",
+        "file": null
+      }
+    }
+  }
+}

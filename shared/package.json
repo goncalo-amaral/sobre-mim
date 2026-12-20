@@ -1,0 +1,18 @@
+{
+  "name": "@sm/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./schema.js": "./schema.js",
+    "./markdown.js": "./markdown.js",
+    "./i18n.js": "./i18n.js",
+    "./format.js": "./format.js",
+    "./content.js": "./content.js",
+    "./tokens.css": "./tokens.css"
+  },
+  "dependencies": {
+    "markdown-it": "15.1.1",
+    "zod": "4.6.7"
+  }
+}

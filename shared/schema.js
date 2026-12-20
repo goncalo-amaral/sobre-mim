@@ -1,0 +1,364 @@
+/**
+ * Schemas zod partilhados pelo back-office (validação no browser) e pela API (validação em todas as escritas).
+ * Todos os textos visíveis no site são bilingues: { pt, en }.
+ */
+import { z } from 'zod';
+
+export const LANGS = /** @type {const} */ (['pt', 'en']);
+
+/** Secções do site público que podem ser ordenadas e ocultadas (o hero fica sempre no topo). */
+export const SECTION_IDS = /** @type {const} */ ([
+  'about',
+  'experience',
+  'education',
+  'certifications',
+  'skills',
+  'projects',
+  'languages',
+  'contact',
+]);
+
+/** Ficheiros de conteúdo com rascunho e versão publicada (um por domínio). */
+export const CONTENT_DOMAINS = /** @type {const} */ ([
+  'profile',
+  'experience',
+  'education',
+  'certifications',
+  'skills',
+  'projects',
+  'languages',
+  'settings',
+]);
+
+export const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+export const MEDIA_ID_RE = /^[a-f0-9]{16}$/;
+export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+const id = z.string().regex(ID_RE, 'Identificador inválido');
+const mediaId = z.string().regex(MEDIA_ID_RE, 'Imagem inválida').nullable();
+const month = z.string().regex(MONTH_RE, 'Data inválida (AAAA-MM)');
+
+/** Texto curto numa só língua. */
+const text = (max = 200) => z.string().trim().max(max);
+
+/** Texto nas duas línguas. */
+export const localized = (max = 200) => z.object({ pt: text(max), en: text(max) }).strict();
+
+/** Só http(s) — usado em todos os links mostrados no site. */
+export const httpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, 'Endereço inválido (http/https)');
+
+const optionalUrl = z.union([httpUrl, z.literal('')]);
+const technologies = z.array(text(40).min(1)).max(30);
+
+/** As datas de fim não podem ser anteriores às de início. */
+const checkPeriod = (item, ctx) => {
+  if (item.end && item.start && item.end < item.start) {
+    ctx.addIssue({ code: 'custom', path: ['end'], message: 'O fim é anterior ao início' });
+  }
+};
+
+// ---------------------------------------------------------------------------- Conteúdo
+
+export const ProfileSchema = z
+  .object({
+    name: text(80).min(1, 'Obrigatório'),
+    headline: localized(120),
+    tagline: localized(240),
+    location: localized(80),
+    photo: mediaId,
+    about: localized(8000),
+  })
+  .strict();
+
+export const ExperienceItemSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    organization: text(120).min(1, 'Obrigatório'),
+    url: optionalUrl,
+    role: localized(120),
+    location: localized(80),
+    start: month,
+    end: month.nullable(),
+    description: localized(4000),
+    technologies,
+  })
+  .strict()
+  .superRefine(checkPeriod);
+
+export const EducationItemSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    institution: text(160).min(1, 'Obrigatório'),
+    degree: localized(160),
+    start: month,
+    end: month.nullable(),
+    description: localized(2000),
+  })
+  .strict()
+  .superRefine(checkPeriod);
+
+export const CertificationItemSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    name: text(160).min(1, 'Obrigatório'),
+    issuer: text(120),
+    issued: month,
+    expires: month.nullable(),
+    credentialId: text(120),
+    url: optionalUrl,
+  })
+  .strict()
+  .superRefine((item, ctx) => {
+    if (item.expires && item.expires < item.issued) {
+      ctx.addIssue({ code: 'custom', path: ['expires'], message: 'A validade é anterior à data' });
+    }
+  });
+
+export const SkillSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    name: text(60).min(1, 'Obrigatório'),
+    level: z.number().int().min(1).max(5).nullable(),
+  })
+  .strict();
+
+export const SkillCategorySchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    name: localized(60),
+    items: z.array(SkillSchema).max(60),
+  })
+  .strict();
+
+export const ProjectLinkSchema = z.object({ label: localized(40), url: httpUrl }).strict();
+
+export const ProjectItemSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    title: localized(120),
+    description: localized(4000),
+    image: mediaId,
+    technologies,
+    links: z.array(ProjectLinkSchema).max(5),
+  })
+  .strict();
+
+export const CEFR_LEVELS = /** @type {const} */ (['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native']);
+
+export const LanguageItemSchema = z
+  .object({
+    id,
+    visible: z.boolean(),
+    name: localized(40),
+    level: localized(80),
+    cefr: z.enum(CEFR_LEVELS).nullable(),
+  })
+  .strict();
+
+const uniqueIds = (items, ctx) => {
+  const seen = new Set();
+  items.forEach((item, i) => {
+    if (seen.has(item.id))
+      ctx.addIssue({ code: 'custom', path: [i, 'id'], message: 'Identificador repetido' });
+    seen.add(item.id);
+  });
+};
+
+const list = (schema, max) => z.array(schema).max(max).superRefine(uniqueIds);
+
+export const ExperienceSchema = z.object({ items: list(ExperienceItemSchema, 60) }).strict();
+export const EducationSchema = z.object({ items: list(EducationItemSchema, 30) }).strict();
+export const CertificationsSchema = z.object({ items: list(CertificationItemSchema, 80) }).strict();
+export const SkillsSchema = z.object({ categories: list(SkillCategorySchema, 20) }).strict();
+export const ProjectsSchema = z.object({ items: list(ProjectItemSchema, 40) }).strict();
+export const LanguagesSchema = z.object({ items: list(LanguageItemSchema, 20) }).strict();
+
+export const SectionSettingSchema = z
+  .object({ id: z.enum(SECTION_IDS), visible: z.boolean() })
+  .strict();
+
+export const CvSettingSchema = z
+  .object({
+    /** 'generated': PDF gerado dos dados; 'uploaded': PDF enviado no back-office. */
+    mode: z.enum(['generated', 'uploaded']),
+    file: z
+      .string()
+      .regex(/^cv-(pt|en)-[a-f0-9]{16}\.pdf$/)
+      .nullable(),
+  })
+  .strict();
+
+export const SettingsSchema = z
+  .object({
+    sections: z
+      .array(SectionSettingSchema)
+      .length(SECTION_IDS.length)
+      .refine(
+        (s) => new Set(s.map((x) => x.id)).size === SECTION_IDS.length,
+        'Cada secção tem de aparecer uma vez',
+      ),
+    seo: z
+      .object({
+        title: localized(70),
+        description: localized(170),
+        ogImage: mediaId,
+        indexable: z.boolean(),
+      })
+      .strict(),
+    social: z
+      .object({
+        email: z.union([z.email('Email inválido').max(200), z.literal('')]),
+        linkedin: optionalUrl,
+        github: optionalUrl,
+        website: optionalUrl,
+      })
+      .strict(),
+    accent: z
+      .object({
+        light: z.string().regex(HEX_COLOR_RE, 'Cor inválida (#rrggbb)'),
+        dark: z.string().regex(HEX_COLOR_RE, 'Cor inválida (#rrggbb)'),
+      })
+      .strict(),
+    cv: z.object({ pt: CvSettingSchema, en: CvSettingSchema }).strict(),
+  })
+  .strict()
+  .superRefine((s, ctx) => {
+    for (const lang of LANGS) {
+      if (s.cv[lang].mode === 'uploaded' && !s.cv[lang].file) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['cv', lang, 'file'],
+          message: 'Falta enviar o PDF',
+        });
+      }
+    }
+  });
+
+/** Schema do conteúdo (rascunho ou publicado) de cada domínio. */
+export const CONTENT_SCHEMAS = {
+  profile: ProfileSchema,
+  experience: ExperienceSchema,
+  education: EducationSchema,
+  certifications: CertificationsSchema,
+  skills: SkillsSchema,
+  projects: ProjectsSchema,
+  languages: LanguagesSchema,
+  settings: SettingsSchema,
+};
+
+/** Ficheiro de um domínio em data/. */
+export const contentFileSchema = (domain) =>
+  z
+    .object({
+      schemaVersion: z.literal(1),
+      version: z.number().int().min(1),
+      updatedAt: z.string(),
+      publishedAt: z.string().nullable(),
+      draft: CONTENT_SCHEMAS[domain],
+      published: CONTENT_SCHEMAS[domain],
+    })
+    .strict();
+
+export const ContentUpdateSchema = z
+  .object({ version: z.number().int().min(1), draft: z.unknown() })
+  .strict();
+
+// ---------------------------------------------------------------------------- Media e mensagens
+
+export const MediaItemSchema = z
+  .object({
+    id: z.string().regex(MEDIA_ID_RE),
+    createdAt: z.string(),
+    originalName: text(200),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    /** Larguras geradas: ficheiros media/<id>-<w>.webp */
+    widths: z.array(z.number().int().positive()).min(1).max(8),
+    alt: localized(200),
+  })
+  .strict();
+
+export const MediaFileSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    version: z.number().int().min(1),
+    items: z.array(MediaItemSchema).max(500),
+  })
+  .strict();
+
+export const MediaUpdateSchema = z.object({ alt: localized(200) }).strict();
+
+export const ContactInputSchema = z
+  .object({
+    name: text(100).min(2, 'Indica o teu nome'),
+    email: z.email('Email inválido').max(200),
+    message: text(5000).min(10, 'A mensagem é demasiado curta'),
+    lang: z.enum(LANGS),
+    /** Honeypot: tem de vir vazio. */
+    website: z.string().max(200).optional(),
+    /** Momento em que o formulário foi mostrado (ms). */
+    t: z.number().int().positive(),
+  })
+  .strict();
+
+export const MessageSchema = z
+  .object({
+    id: z.string().regex(/^[a-f0-9]{16}$/),
+    createdAt: z.string(),
+    name: text(100),
+    email: z.string().max(200),
+    message: text(5000),
+    lang: z.enum(LANGS),
+    read: z.boolean(),
+  })
+  .strict();
+
+export const MessagesFileSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    version: z.number().int().min(1),
+    items: z.array(MessageSchema),
+  })
+  .strict();
+
+export const MessageUpdateSchema = z.object({ read: z.boolean() }).strict();
+
+/**
+ * Valida e devolve { success, data } ou { success:false, errors:[{path, message}] }.
+ * @param {z.ZodType} schema
+ * @param {unknown} value
+ */
+export function validate(schema, value) {
+  const result = schema.safeParse(value);
+  if (result.success) return { success: true, data: result.data };
+  return {
+    success: false,
+    errors: result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+  };
+}
+
+/** Ids de imagens referidas por um conteúdo (para não apagar imagens em uso). */
+export function mediaRefs(domain, content) {
+  if (domain === 'profile') return content.photo ? [content.photo] : [];
+  if (domain === 'projects') return content.items.map((p) => p.image).filter(Boolean);
+  if (domain === 'settings') return content.seo.ogImage ? [content.seo.ogImage] : [];
+  return [];
+}

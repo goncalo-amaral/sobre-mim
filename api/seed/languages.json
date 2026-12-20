@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "items": [
+      {
+        "id": "lang-pt",
+        "visible": true,
+        "name": {
+          "pt": "Português",
+          "en": "Portuguese"
+        },
+        "level": {
+          "pt": "Língua materna",
+          "en": "Native"
+        },
+        "cefr": "native"
+      },
+      {
+        "id": "lang-en",
+        "visible": true,
+        "name": {
+          "pt": "Inglês",
+          "en": "English"
+        },
+        "level": {
+          "pt": "Avançado",
+          "en": "Advanced"
+        },
+        "cefr": "C1"
+      }
+    ]
+  },
+  "published": {
+    "items": [
+      {
+        "id": "lang-pt",
+        "visible": true,
+        "name": {
+          "pt": "Português",
+          "en": "Portuguese"
+        },
+        "level": {
+          "pt": "Língua materna",
+          "en": "Native"
+        },
+        "cefr": "native"
+      },
+      {
+        "id": "lang-en",
+        "visible": true,
+        "name": {
+          "pt": "Inglês",
+          "en": "English"
+        },
+        "level": {
+          "pt": "Avançado",
+          "en": "Advanced"
+        },
+        "cefr": "C1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+/** Formatação de datas e períodos (AAAA-MM) igual no site, no back-office e no PDF. */
+const MONTHS = {
+  pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+
+/** @param {string|null} value AAAA-MM @param {'pt'|'en'} lang */
+export function formatMonth(value, lang) {
+  if (!value) return '';
+  const [y, m] = value.split('-');
+  return `${MONTHS[lang][Number(m) - 1]} ${y}`;
+}
+
+/** "jan 2020 – Presente" */
+export function formatPeriod(start, end, lang, presentLabel) {
+  return `${formatMonth(start, lang)} – ${end ? formatMonth(end, lang) : presentLabel}`;
+}
+
+/** Mês atual em AAAA-MM (para saber se uma certificação expirou). */
+export function currentMonth(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}

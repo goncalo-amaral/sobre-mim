@@ -1,0 +1,524 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import sharp from 'sharp';
+import { auth, setup, token } from './helpers.js';
+
+let env;
+beforeEach(async () => {
+  env = await setup();
+});
+afterEach(() => env.cleanup());
+
+describe('autenticação e papel', () => {
+  it('sem token → 401', async () => {
+    const res = await request(env.app).get('/api/admin/me');
+    expect(res.status).toBe(401);
+  });
+
+  it('token válido com o papel → 200', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth());
+    expect(res.status).toBe(200);
+    expect(res.body.username).toBe('goncalo');
+  });
+
+  it('sem o papel sobre-mim → 403', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth({ realm_access: { roles: ['plano-alimentar'] } }));
+    expect(res.status).toBe(403);
+  });
+
+  it('outro client (azp/aud) → 401', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth({ azp: 'plano-alimentar-web' }));
+    expect(res.status).toBe(401);
+  });
+
+  it('outro issuer → 401', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth({}, { issuer: 'https://evil.test/realms/pessoal' }));
+    expect(res.status).toBe(401);
+  });
+
+  it('expirado → 401', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth({}, { exp: Math.floor(Date.now() / 1000) - 120 }));
+    expect(res.status).toBe(401);
+  });
+
+  it('assinado por outra chave → 401', async () => {
+    const { generateKeyPair } = await import('jose');
+    const { privateKey } = await generateKeyPair('RS256');
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set({ Authorization: `Bearer ${await token({}, { key: privateKey })}` });
+    expect(res.status).toBe(401);
+  });
+
+  it('token adulterado (alg none) → 401', async () => {
+    const t = await token();
+    const [, payload] = t.split('.');
+    const forged = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${payload}.`;
+    const res = await request(env.app)
+      .get('/api/admin/me')
+      .set({ Authorization: `Bearer ${forged}` });
+    expect(res.status).toBe(401);
+  });
+
+  it('ALLOWED_SUB restringe ao utilizador', async () => {
+    await env.cleanup();
+    env = await setup({ allowedSub: ['user-1'] });
+    expect(
+      (
+        await request(env.app)
+          .get('/api/admin/me')
+          .set(await auth())
+      ).status,
+    ).toBe(200);
+    const other = await request(env.app)
+      .get('/api/admin/me')
+      .set(await auth({}, { sub: 'user-2' }));
+    expect(other.status).toBe(403);
+  });
+
+  it('todas as escritas exigem autenticação', async () => {
+    const calls = [
+      ['put', '/api/admin/content/profile'],
+      ['post', '/api/admin/publish'],
+      ['post', '/api/admin/media'],
+      ['delete', '/api/admin/media/aaaaaaaaaaaaaaaa'],
+      ['post', '/api/admin/backup/import'],
+      ['patch', '/api/admin/messages/aaaaaaaaaaaaaaaa'],
+      ['post', '/api/admin/cv/pt'],
+    ];
+    for (const [method, url] of calls) {
+      expect((await request(env.app)[method](url)).status, `${method} ${url}`).toBe(401);
+    }
+  });
+});
+
+describe('conteúdo', () => {
+  it('valida no backend e devolve os erros', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/experience').set(h);
+    const bad = structuredClone(body.draft);
+    bad.items[0].start = '2020-13';
+    bad.items[0].url = 'javascript:alert(1)';
+    const res = await request(env.app)
+      .put('/api/admin/content/experience')
+      .set(h)
+      .send({ version: body.version, draft: bad });
+    expect(res.status).toBe(400);
+    const paths = res.body.details.map((d) => d.path);
+    expect(paths).toContain('items.0.start');
+    expect(paths).toContain('items.0.url');
+  });
+
+  it('recusa campos desconhecidos', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    const res = await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, isAdmin: true } });
+    expect(res.status).toBe(400);
+  });
+
+  it('versão antiga → 409', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    const ok = await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, name: 'A' } });
+    expect(ok.status).toBe(200);
+    const conflict = await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, name: 'B' } });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.currentVersion).toBe(ok.body.version);
+  });
+
+  it('domínio inexistente → 404', async () => {
+    const res = await request(env.app)
+      .get('/api/admin/content/..%2F..%2Fetc')
+      .set(await auth());
+    expect(res.status).toBe(404);
+  });
+
+  it('rascunho não aparece no site até publicar', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, name: 'Nome Rascunho' } })
+      .expect(200);
+    expect((await request(env.app).get('/')).text).not.toContain('Nome Rascunho');
+    const pub = await request(env.app).post('/api/admin/publish').set(h);
+    expect(pub.status).toBe(200);
+    expect(pub.body.changed).toEqual(['profile']);
+    expect((await request(env.app).get('/')).text).toContain('Nome Rascunho');
+    expect((await request(env.app).get('/en/')).text).toContain('Nome Rascunho');
+  });
+
+  it('descartar repõe o publicado', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    const saved = await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, name: 'X' } });
+    const res = await request(env.app)
+      .post('/api/admin/content/profile/discard')
+      .set(h)
+      .send({ version: saved.body.version });
+    expect(res.body.draft.name).toBe(body.published.name);
+    expect(res.body.dirty).toBe(false);
+  });
+
+  it('regista as alterações na auditoria', async () => {
+    const h = await auth();
+    await request(env.app).post('/api/admin/publish').set(h).expect(200);
+    await env.audit.flush();
+    const res = await request(env.app).get('/api/admin/audit').set(h);
+    expect(res.body[0]).toMatchObject({ action: 'publish', user: 'goncalo', sub: 'user-1' });
+  });
+});
+
+describe('XSS no markdown', () => {
+  it('HTML em bruto é escapado e links javascript: não são criados', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    const about = {
+      pt: '<script>alert(1)</script> <img src=x onerror=alert(1)> [x](javascript:alert(1)) [ok](https://example.com)',
+      en: 'ok',
+    };
+    await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, about } })
+      .expect(200);
+    const { renderMarkdown } = await import('@sm/shared/markdown.js');
+    const html = renderMarkdown(about.pt);
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('<img');
+    expect(html).not.toMatch(/href="javascript:/);
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+});
+
+describe('uploads de imagens', () => {
+  const png = () =>
+    sharp({ create: { width: 900, height: 600, channels: 3, background: '#336699' } })
+      .png()
+      .toBuffer();
+
+  it('aceita PNG, gera WebP com nome do servidor e remove EXIF', async () => {
+    const h = await auth();
+    const jpeg = await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: '#aa3300' },
+    })
+      .jpeg()
+      .withExif({ IFD0: { Copyright: 'segredo', Artist: 'GPS' } })
+      .toBuffer();
+    expect((await sharp(jpeg).metadata()).exif).toBeDefined();
+    const res = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', jpeg, { filename: '../../evil name.jpg', contentType: 'image/jpeg' });
+    expect(res.status).toBe(201);
+    expect(res.body.id).toMatch(/^[a-f0-9]{16}$/);
+    expect(res.body.widths).toEqual([320, 640, 1024, 1200]);
+    const img = await request(env.app).get(`/media/${res.body.id}-640.webp`);
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toBe('image/webp');
+    expect(img.headers['x-content-type-options']).toBe('nosniff');
+    const meta = await sharp(img.body).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.exif).toBeUndefined();
+  });
+
+  it('nova versão = nome novo', async () => {
+    const h = await auth();
+    const a = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', await png(), 'a.png');
+    const b = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', await png(), 'a.png');
+    expect(a.body.id).not.toBe(b.body.id);
+  });
+
+  it('recusa SVG, HTML disfarçado e ficheiros que não são imagens', async () => {
+    const h = await auth();
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
+    const html = Buffer.from('<!doctype html><script>alert(1)</script>');
+    const gif = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64');
+    for (const [buf, name] of [
+      [svg, 'x.svg'],
+      [svg, 'x.png'],
+      [html, 'x.jpg'],
+      [gif, 'x.gif'],
+    ]) {
+      const res = await request(env.app)
+        .post('/api/admin/media')
+        .set(h)
+        .attach('file', buf, { filename: name, contentType: 'image/png' });
+      expect(res.status, name).toBe(415);
+    }
+  });
+
+  it('JPEG truncado/corrompido → 415', async () => {
+    const h = await auth();
+    const jpeg = await sharp({ create: { width: 50, height: 50, channels: 3, background: '#000' } })
+      .jpeg()
+      .toBuffer();
+    const res = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', jpeg.subarray(0, 40), 'x.jpg');
+    expect(res.status).toBe(415);
+  });
+
+  it('acima do tamanho máximo → 413', async () => {
+    const h = await auth();
+    const big = Buffer.alloc(11 * 1024 * 1024, 0);
+    big.write('\x89PNG\r\n\x1a\n', 0, 'latin1');
+    const res = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', big, 'big.png');
+    expect(res.status).toBe(413);
+  });
+
+  it('não apaga imagens em uso', async () => {
+    const h = await auth();
+    const up = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', await png(), 'p.png');
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    await request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({ version: body.version, draft: { ...body.draft, photo: up.body.id } })
+      .expect(200);
+    const del = await request(env.app).delete(`/api/admin/media/${up.body.id}`).set(h);
+    expect(del.status).toBe(409);
+    expect(del.body.usage).toEqual(['profile.draft']);
+  });
+
+  it('CV: só aceita PDF', async () => {
+    const h = await auth();
+    const bad = await request(env.app)
+      .post('/api/admin/cv/pt')
+      .set(h)
+      .attach('file', Buffer.from('<html>'), 'cv.pdf');
+    expect(bad.status).toBe(415);
+    const ok = await request(env.app)
+      .post('/api/admin/cv/pt')
+      .set(h)
+      .attach('file', Buffer.from('%PDF-1.4\n%%EOF'), 'cv.pdf');
+    expect(ok.status).toBe(201);
+    expect(ok.body.file).toMatch(/^cv-pt-[a-f0-9]{16}\.pdf$/);
+  });
+});
+
+describe('path traversal', () => {
+  it('não serve nada fora das pastas de media e gerados', async () => {
+    for (const url of [
+      '/media/..%2Fprofile.json',
+      '/media/../profile.json',
+      '/media/%2e%2e%2fprofile.json',
+      '/cv/..%2F..%2Fprofile.json',
+      '/cv/x-cv-pt-aaaaaaaaaaaa.pdf%00.json',
+      '/..%2Fdata%2Fprofile.json',
+      '/profile.json',
+      '/messages.json',
+      '/generated/pages/pt.html',
+      '/history/profile',
+    ]) {
+      const res = await request(env.app).get(url);
+      expect(res.status, url).toBe(404);
+      expect(res.text).not.toContain('schemaVersion');
+    }
+  });
+
+  it('ids de media e histórico são validados', async () => {
+    const h = await auth();
+    expect(
+      (await request(env.app).delete('/api/admin/media/..%2F..%2Fprofile').set(h)).status,
+    ).toBe(404);
+    expect(
+      (
+        await request(env.app)
+          .post('/api/admin/history/profile/..%2F..%2Fsettings/restore')
+          .set(h)
+          .send({ version: 1 })
+      ).status,
+    ).toBe(404);
+    expect((await request(env.app).get('/api/admin/history/..%2Fmedia').set(h)).status).toBe(404);
+  });
+});
+
+describe('contacto', () => {
+  const valid = (over = {}) => ({
+    name: 'Ana Silva',
+    email: 'ana@example.com',
+    message: 'Olá, gostava de falar sobre um projeto.',
+    lang: 'pt',
+    website: '',
+    t: Date.now() - 10_000,
+    ...over,
+  });
+
+  it('guarda a mensagem para o back-office', async () => {
+    const res = await request(env.app).post('/api/public/contact').send(valid());
+    expect(res.status).toBe(202);
+    const list = await request(env.app)
+      .get('/api/admin/messages')
+      .set(await auth());
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0]).toMatchObject({ name: 'Ana Silva', read: false });
+  });
+
+  it('honeypot preenchido ou envio demasiado rápido: 202 mas não guarda', async () => {
+    await request(env.app)
+      .post('/api/public/contact')
+      .send(valid({ website: 'http://spam' }))
+      .expect(202);
+    await request(env.app)
+      .post('/api/public/contact')
+      .send(valid({ t: Date.now() }))
+      .expect(202);
+    expect(env.store.getMessages().items).toHaveLength(0);
+  });
+
+  it('valida os campos', async () => {
+    const res = await request(env.app)
+      .post('/api/public/contact')
+      .send(valid({ email: 'x' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('rate limit por IP → 429 (nunca 403)', async () => {
+    const statuses = [];
+    for (let i = 0; i < 7; i++) {
+      const res = await request(env.app)
+        .post('/api/public/contact')
+        .set('X-Forwarded-For', '203.0.113.7')
+        .send(valid());
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([202, 202, 202, 202, 202]);
+    expect(statuses.slice(5)).toEqual([429, 429]);
+    // Outro IP (atrás do NPM) não é afetado.
+    const other = await request(env.app)
+      .post('/api/public/contact')
+      .set('X-Forwarded-For', '203.0.113.8')
+      .send(valid());
+    expect(other.status).toBe(202);
+  });
+
+  it('ler, marcar como lida e apagar', async () => {
+    const h = await auth();
+    await request(env.app).post('/api/public/contact').send(valid());
+    const [msg] = (await request(env.app).get('/api/admin/messages').set(h)).body;
+    const read = await request(env.app)
+      .patch(`/api/admin/messages/${msg.id}`)
+      .set(h)
+      .send({ read: true });
+    expect(read.body.read).toBe(true);
+    const dash = await request(env.app).get('/api/admin/dashboard').set(h);
+    expect(dash.body.messages).toEqual({ total: 1, unread: 0 });
+    await request(env.app).delete(`/api/admin/messages/${msg.id}`).set(h).expect(204);
+    expect((await request(env.app).get('/api/admin/messages').set(h)).body).toEqual([]);
+  });
+});
+
+describe('páginas públicas e cabeçalhos', () => {
+  it('HTML com lang, canonical, hreflang e JSON-LD', async () => {
+    const pt = await request(env.app).get('/');
+    expect(pt.status).toBe(200);
+    expect(pt.text).toContain('<html lang="pt-PT"');
+    expect(pt.text).toContain('<link rel="canonical" href="https://goncaloamaral.pt/" />');
+    expect(pt.text).toContain('hreflang="en" href="https://goncaloamaral.pt/en/"');
+    expect(pt.text).toContain('"@type":"Person"');
+    const en = await request(env.app).get('/en/');
+    expect(en.text).toContain('<html lang="en"');
+    expect(en.text).toContain('<link rel="canonical" href="https://goncaloamaral.pt/en/" />');
+    expect((await request(env.app).get('/en')).headers.location).toBe('/en/');
+  });
+
+  it('o tema escolhido (cookie) vem já no HTML', async () => {
+    const res = await request(env.app).get('/').set('Cookie', 'theme=dark');
+    expect(res.text).toContain('<html data-theme="dark" lang="pt-PT"');
+    const bad = await request(env.app).get('/').set('Cookie', 'theme="><script>');
+    expect(bad.text).not.toContain('<script>"');
+  });
+
+  it('CSP do site sem Keycloak e sem unsafe-inline; HSTS nunca enviado', async () => {
+    const res = await request(env.app).get('/');
+    const csp = res.headers['content-security-policy'];
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
+    expect(csp).not.toContain('auth.example.test');
+    expect(res.headers['strict-transport-security']).toBeUndefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(res.headers['permissions-policy']).toContain('camera=()');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('CSP do back-office permite falar com o Keycloak', async () => {
+    const res = await request(env.app).get('/admin');
+    const csp = res.headers['content-security-policy'];
+    expect(csp).toContain('connect-src');
+    expect(csp).toContain('https://auth.example.test');
+    expect(csp).toMatch(/script-src 'self'(;|$)/);
+  });
+
+  it('sitemap e robots', async () => {
+    const sm = await request(env.app).get('/sitemap.xml');
+    expect(sm.headers['content-type']).toContain('application/xml');
+    expect(sm.text).toContain('<loc>https://goncaloamaral.pt/en/</loc>');
+    const robots = await request(env.app).get('/robots.txt');
+    expect(robots.text).toContain('Sitemap: https://goncaloamaral.pt/sitemap.xml');
+    expect(robots.text).toContain('Disallow: /admin');
+  });
+
+  it('CV em PDF gerado nas duas línguas; nomes antigos redirecionam', async () => {
+    const state = env.site.state();
+    expect(state.cv.pt).toMatch(/-cv-pt-[a-f0-9]{12}\.pdf$/);
+    const pdf = await request(env.app).get(`/cv/${state.cv.en}`).buffer(true);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+    const old = await request(env.app).get('/cv/goncalo-amaral-cv-pt-000000000000.pdf');
+    expect(old.status).toBe(302);
+    expect(old.headers.location).toBe(`/cv/${state.cv.pt}`);
+  });
+
+  it('imagem OG gerada (1200×630)', async () => {
+    const { og } = env.site.state();
+    const res = await request(env.app).get(`/${og}`).buffer(true);
+    expect(res.status).toBe(200);
+    const meta = await sharp(res.body).metadata();
+    expect([meta.width, meta.height, meta.format]).toEqual([1200, 630, 'jpeg']);
+  });
+
+  it('health', async () => {
+    expect((await request(env.app).get('/api/health')).body).toEqual({ status: 'ok' });
+  });
+});

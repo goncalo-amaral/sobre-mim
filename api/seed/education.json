@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "items": [
+      {
+        "id": "edu-1",
+        "visible": true,
+        "institution": "Universidade Exemplo",
+        "degree": {
+          "pt": "Licenciatura em Engenharia Informática",
+          "en": "BSc in Computer Engineering"
+        },
+        "start": "2015-09",
+        "end": "2019-07",
+        "description": {
+          "pt": "",
+          "en": ""
+        }
+      }
+    ]
+  },
+  "published": {
+    "items": [
+      {
+        "id": "edu-1",
+        "visible": true,
+        "institution": "Universidade Exemplo",
+        "degree": {
+          "pt": "Licenciatura em Engenharia Informática",
+          "en": "BSc in Computer Engineering"
+        },
+        "start": "2015-09",
+        "end": "2019-07",
+        "description": {
+          "pt": "",
+          "en": ""
+        }
+      }
+    ]
+  }
+}

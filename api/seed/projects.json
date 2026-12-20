@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "items": [
+      {
+        "id": "proj-1",
+        "visible": true,
+        "title": {
+          "pt": "Este site",
+          "en": "This website"
+        },
+        "description": {
+          "pt": "Site pessoal com back-office próprio, sem base de dados, em Docker.",
+          "en": "Personal website with its own back office, no database, running in Docker."
+        },
+        "image": null,
+        "technologies": ["React", "Express", "Docker"],
+        "links": [
+          {
+            "label": {
+              "pt": "Código",
+              "en": "Code"
+            },
+            "url": "https://github.com/"
+          }
+        ]
+      }
+    ]
+  },
+  "published": {
+    "items": [
+      {
+        "id": "proj-1",
+        "visible": true,
+        "title": {
+          "pt": "Este site",
+          "en": "This website"
+        },
+        "description": {
+          "pt": "Site pessoal com back-office próprio, sem base de dados, em Docker.",
+          "en": "Personal website with its own back office, no database, running in Docker."
+        },
+        "image": null,
+        "technologies": ["React", "Express", "Docker"],
+        "links": [
+          {
+            "label": {
+              "pt": "Código",
+              "en": "Code"
+            },
+            "url": "https://github.com/"
+          }
+        ]
+      }
+    ]
+  }
+}

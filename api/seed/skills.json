@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "categories": [
+      {
+        "id": "sk-sys",
+        "visible": true,
+        "name": {
+          "pt": "Sistemas",
+          "en": "Systems"
+        },
+        "items": [
+          {
+            "id": "linux",
+            "visible": true,
+            "name": "Linux",
+            "level": 5
+          },
+          {
+            "id": "docker",
+            "visible": true,
+            "name": "Docker",
+            "level": 4
+          },
+          {
+            "id": "windows",
+            "visible": true,
+            "name": "Windows Server",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "id": "sk-sec",
+        "visible": true,
+        "name": {
+          "pt": "Cibersegurança",
+          "en": "Cybersecurity"
+        },
+        "items": [
+          {
+            "id": "iam",
+            "visible": true,
+            "name": "IAM / Keycloak",
+            "level": 4
+          },
+          {
+            "id": "hardening",
+            "visible": true,
+            "name": "Hardening",
+            "level": 4
+          }
+        ]
+      },
+      {
+        "id": "sk-cloud",
+        "visible": true,
+        "name": {
+          "pt": "Cloud",
+          "en": "Cloud"
+        },
+        "items": [
+          {
+            "id": "cloudflare",
+            "visible": true,
+            "name": "Cloudflare",
+            "level": 4
+          },
+          {
+            "id": "azure",
+            "visible": true,
+            "name": "Azure",
+            "level": null
+          }
+        ]
+      },
+      {
+        "id": "sk-dev",
+        "visible": true,
+        "name": {
+          "pt": "Desenvolvimento",
+          "en": "Development"
+        },
+        "items": [
+          {
+            "id": "js",
+            "visible": true,
+            "name": "JavaScript",
+            "level": 3
+          },
+          {
+            "id": "bash",
+            "visible": true,
+            "name": "Bash",
+            "level": 4
+          }
+        ]
+      }
+    ]
+  },
+  "published": {
+    "categories": [
+      {
+        "id": "sk-sys",
+        "visible": true,
+        "name": {
+          "pt": "Sistemas",
+          "en": "Systems"
+        },
+        "items": [
+          {
+            "id": "linux",
+            "visible": true,
+            "name": "Linux",
+            "level": 5
+          },
+          {
+            "id": "docker",
+            "visible": true,
+            "name": "Docker",
+            "level": 4
+          },
+          {
+            "id": "windows",
+            "visible": true,
+            "name": "Windows Server",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "id": "sk-sec",
+        "visible": true,
+        "name": {
+          "pt": "Cibersegurança",
+          "en": "Cybersecurity"
+        },
+        "items": [
+          {
+            "id": "iam",
+            "visible": true,
+            "name": "IAM / Keycloak",
+            "level": 4
+          },
+          {
+            "id": "hardening",
+            "visible": true,
+            "name": "Hardening",
+            "level": 4
+          }
+        ]
+      },
+      {
+        "id": "sk-cloud",
+        "visible": true,
+        "name": {
+          "pt": "Cloud",
+          "en": "Cloud"
+        },
+        "items": [
+          {
+            "id": "cloudflare",
+            "visible": true,
+            "name": "Cloudflare",
+            "level": 4
+          },
+          {
+            "id": "azure",
+            "visible": true,
+            "name": "Azure",
+            "level": null
+          }
+        ]
+      },
+      {
+        "id": "sk-dev",
+        "visible": true,
+        "name": {
+          "pt": "Desenvolvimento",
+          "en": "Development"
+        },
+        "items": [
+          {
+            "id": "js",
+            "visible": true,
+            "name": "JavaScript",
+            "level": 3
+          },
+          {
+            "id": "bash",
+            "visible": true,
+            "name": "Bash",
+            "level": 4
+          }
+        ]
+      }
+    ]
+  }
+}

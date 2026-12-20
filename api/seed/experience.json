@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "publishedAt": "2026-12-20T00:00:00.000Z",
+  "draft": {
+    "items": [
+      {
+        "id": "exp-1",
+        "visible": true,
+        "organization": "Empresa Exemplo, S.A.",
+        "url": "https://example.com",
+        "role": {
+          "pt": "Engenheiro de Sistemas",
+          "en": "Systems Engineer"
+        },
+        "location": {
+          "pt": "Lisboa",
+          "en": "Lisbon"
+        },
+        "start": "2022-03",
+        "end": null,
+        "description": {
+          "pt": "- Gestão de servidores Linux e Windows\n- Automação com Ansible e Docker\n- Monitorização e resposta a incidentes",
+          "en": "- Linux and Windows server management\n- Automation with Ansible and Docker\n- Monitoring and incident response"
+        },
+        "technologies": ["Linux", "Docker", "Ansible", "Keycloak"]
+      },
+      {
+        "id": "exp-2",
+        "visible": true,
+        "organization": "Outra Empresa, Lda.",
+        "url": "",
+        "role": {
+          "pt": "Técnico de Informática",
+          "en": "IT Technician"
+        },
+        "location": {
+          "pt": "Porto",
+          "en": "Porto"
+        },
+        "start": "2019-09",
+        "end": "2022-02",
+        "description": {
+          "pt": "Suporte a utilizadores, redes e postos de trabalho.",
+          "en": "User support, networking and workstations."
+        },
+        "technologies": ["Windows", "Active Directory", "Redes"]
+      }
+    ]
+  },
+  "published": {
+    "items": [
+      {
+        "id": "exp-1",
+        "visible": true,
+        "organization": "Empresa Exemplo, S.A.",
+        "url": "https://example.com",
+        "role": {
+          "pt": "Engenheiro de Sistemas",
+          "en": "Systems Engineer"
+        },
+        "location": {
+          "pt": "Lisboa",
+          "en": "Lisbon"
+        },
+        "start": "2022-03",
+        "end": null,
+        "description": {
+          "pt": "- Gestão de servidores Linux e Windows\n- Automação com Ansible e Docker\n- Monitorização e resposta a incidentes",
+          "en": "- Linux and Windows server management\n- Automation with Ansible and Docker\n- Monitoring and incident response"
+        },
+        "technologies": ["Linux", "Docker", "Ansible", "Keycloak"]
+      },
+      {
+        "id": "exp-2",
+        "visible": true,
+        "organization": "Outra Empresa, Lda.",
+        "url": "",
+        "role": {
+          "pt": "Técnico de Informática",
+          "en": "IT Technician"
+        },
+        "location": {
+          "pt": "Porto",
+          "en": "Porto"
+        },
+        "start": "2019-09",
+        "end": "2022-02",
+        "description": {
+          "pt": "Suporte a utilizadores, redes e postos de trabalho.",
+          "en": "User support, networking and workstations."
+        },
+        "technologies": ["Windows", "Active Directory", "Redes"]
+      }
+    ]
+  }
+}
