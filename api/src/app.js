@@ -12,6 +12,8 @@ import { adminRoutes } from './routes/admin.js';
 import { HttpError } from './lib/errors.js';
 import { MEDIA_FILE_RE } from './services/images.js';
 import { OG_RE } from './services/og.js';
+import { EXTRA_LANGS } from '@sm/shared/schema.js';
+import { UI, LANG_PATH } from '@sm/shared/i18n.js';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
@@ -37,13 +39,14 @@ function fromAdmin(req) {
   }
 }
 
+/** Língua de um caminho: /en/…, /es/…, … ou PT. */
+const LANG_PREFIX = new RegExp(`^/(${EXTRA_LANGS.join('|')})(?:/|$)`);
+export const langOfPath = (p) => LANG_PREFIX.exec(p)?.[1] ?? 'pt';
+
 function offlinePage(lang) {
-  const t = {
-    pt: ['Site temporariamente indisponível', 'Volte a tentar mais tarde.'],
-    en: ['Site temporarily unavailable', 'Please try again later.'],
-  }[lang];
+  const t = [UI[lang].unavailable, UI[lang].tryLater];
   return `<!doctype html>
-<html lang="${lang === 'pt' ? 'pt-PT' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${UI[lang].htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${t[0]}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/404.css"></head>
 <body><main><h1>${t[0]}</h1><p class="note">${t[1]}</p></main></body></html>`;
 }
@@ -115,7 +118,7 @@ export function createApp({
       return res.json({ error: 'O site está temporariamente indisponível.' });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.end();
-    const lang = /^\/en(?:\/|$)/.test(req.path) ? 'en' : 'pt';
+    const lang = langOfPath(req.path);
     if (!req.accepts('html')) return res.type('text/plain').send('Service unavailable');
     res.type('html').send(offlinePage(lang));
   });
@@ -236,8 +239,15 @@ export function createApp({
 
   // ------------------------------------------------------------------------ Páginas públicas
   const sendPage = (lang) => (req, res, next) => {
-    // Sem "strict routing", /en também chega aqui: o endereço canónico é /en/.
-    if (lang === 'en' && !req.path.endsWith('/')) return res.redirect(301, '/en/');
+    if (lang !== 'pt') {
+      // Língua desligada no painel: volta ao início (302, porque pode voltar a ser ligada).
+      if (!site.hasLang(lang)) {
+        res.set('Cache-Control', 'no-store');
+        return res.redirect(302, '/');
+      }
+      // Sem "strict routing", /en também chega aqui: o endereço canónico é /en/.
+      if (!req.path.endsWith('/')) return res.redirect(301, LANG_PATH[lang]);
+    }
     const html = site.page(lang, themeCookie(req));
     if (!html) return next();
     res.set('Cache-Control', 'no-cache');
@@ -245,7 +255,7 @@ export function createApp({
     res.type('html').send(html);
   };
   app.get('/', sendPage('pt'));
-  app.get('/en/', sendPage('en'));
+  for (const lang of EXTRA_LANGS) app.get(LANG_PATH[lang], sendPage(lang));
   app.get('/index.html', (req, res) => res.redirect(301, '/'));
   app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
   app.get('/pt', (req, res) => res.redirect(301, '/'));
@@ -281,15 +291,13 @@ export function createApp({
 
   // ------------------------------------------------------------------------ 404
   app.use((req, res) => {
-    const lang = req.path.startsWith('/en/') ? 'en' : 'pt';
-    const t = {
-      pt: ['Página não encontrada', 'Voltar ao início', '/'],
-      en: ['Page not found', 'Back to home', '/en/'],
-    }[lang];
+    const found = langOfPath(req.path);
+    const lang = site.hasLang(found) ? found : 'pt';
+    const t = [UI[lang].notFound, UI[lang].backHome, LANG_PATH[lang]];
     res.status(404).set('Cache-Control', 'no-cache');
     if (!req.accepts('html')) return res.type('text/plain').send('Not found');
     res.type('html').send(`<!doctype html>
-<html lang="${lang === 'pt' ? 'pt-PT' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${UI[lang].htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>404 — ${t[0]}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/404.css"></head>
 <body><main><p class="code">404</p><h1>${t[0]}</h1><p><a href="${t[2]}">${t[1]}</a></p></main></body></html>`);
   });

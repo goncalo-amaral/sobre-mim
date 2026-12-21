@@ -179,6 +179,61 @@ body {
   background: var(--sm-surface-2);
 }
 
+/* Seletor de idioma com mais de duas línguas: <details> (funciona sem JS). */
+.lang-menu {
+  position: relative;
+}
+
+.lang-menu > summary {
+  list-style: none;
+}
+
+.lang-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-menu[open] > summary {
+  background: var(--sm-surface-2);
+}
+
+.lang-menu__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 11rem;
+  margin: 0;
+  padding: var(--sm-space-1);
+  list-style: none;
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  box-shadow: var(--sm-shadow-lg);
+}
+
+.site .lang-menu__link {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-2);
+  min-height: var(--sm-touch);
+  padding: 0 var(--sm-space-3);
+  border-radius: var(--sm-radius-sm);
+  color: var(--sm-text);
+  text-decoration: none;
+}
+
+.site .lang-menu__link:hover {
+  background: var(--sm-surface-2);
+}
+
+.lang-menu__code {
+  min-width: 1.8em;
+  color: var(--sm-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 /* Ícone do tema: mostra a lua no claro e o sol no escuro (sistema ou escolha). */
 .theme-btn__sun {
   display: none;
@@ -745,6 +800,12 @@ body {
   min-height: var(--sm-touch);
 }
 
+.footer__langs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sm-space-4);
+}
+
 /* Entrada suave das secções (só com movimento permitido). */
 @media (prefers-reduced-motion: no-preference) {
   /* Animações ao scroll: a classe .reveal é posta pelo enhance.js (sem JS, nada fica escondido). */
@@ -904,6 +965,14 @@ body {
 
   [data-nav='side'] .nav__list {
     grid-template-columns: 1fr;
+  }
+
+  /* Na barra lateral as ferramentas ficam em baixo: o menu de idiomas abre para cima. */
+  [data-nav='side'] .lang-menu__list {
+    top: auto;
+    bottom: calc(100% + 4px);
+    right: auto;
+    left: 0;
   }
 
   .site[data-nav='side'] .nav__link {

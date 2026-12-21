@@ -4,6 +4,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { notifications } from '@mantine/notifications';
+import { siteLangs } from '@sm/shared/schema.js';
 import { api, ApiError } from './api.js';
 
 const Ctx = createContext(null);
@@ -79,6 +80,12 @@ export function ContentProvider({ children }) {
 }
 
 export const useContent = () => useContext(Ctx);
+
+/** Línguas ativas no rascunho das configurações (PT primeiro): são as que os formulários mostram. */
+export function useLangs() {
+  const ctx = useContext(Ctx);
+  return siteLangs(ctx?.state?.draft?.settings);
+}
 
 /** Mostra o erro de um pedido; no 409 oferece recarregar. */
 export function reportError(err, reload) {

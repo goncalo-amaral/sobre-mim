@@ -80,7 +80,7 @@ export function Experience({ model, lang }) {
               </p>
             </CardHead>
             <Markdown source={e.description[lang]} />
-            <Tags items={e.technologies} label={lang === 'pt' ? 'Tecnologias' : 'Technologies'} />
+            <Tags items={e.technologies} label={UI[lang].technologies} />
           </div>
         </li>
       ))}
@@ -204,7 +204,7 @@ export function Projects({ model, lang }) {
           <div className="project__body">
             <h3 className="card__title">{p.title[lang]}</h3>
             <Markdown source={p.description[lang]} />
-            <Tags items={p.technologies} label={lang === 'pt' ? 'Tecnologias' : 'Technologies'} />
+            <Tags items={p.technologies} label={UI[lang].technologies} />
             {p.links.length > 0 && (
               <ul className="project__links">
                 {p.links.map((l) => (

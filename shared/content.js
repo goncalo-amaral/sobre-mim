@@ -3,6 +3,7 @@
  * secções pela ordem escolhida e imagens resolvidas. É isto que vai no HTML (hidratação) e no PDF.
  */
 import { currentMonth } from './format.js';
+import { siteLangs } from './schema.js';
 
 /**
  * @param {Record<string, any>} content conteúdo por domínio (profile, experience, …, settings)
@@ -35,6 +36,8 @@ export function buildSiteModel(content, mediaItems) {
     seo: settings.seo,
     accent: settings.accent,
     design: settings.design ?? { layout: 'classic', animations: true },
+    /** Línguas ativas (PT primeiro): páginas geradas, seletor de idioma e hreflang. */
+    langs: siteLangs(settings),
     /** Mês da geração (AAAA-MM): certificações expiradas e ano do rodapé. */
     asOf: currentMonth(),
   };
@@ -42,7 +45,7 @@ export function buildSiteModel(content, mediaItems) {
 
 /** Secção sem nada para mostrar fica de fora (ex.: lista vazia). */
 export function sectionHasContent(model, id) {
-  if (id === 'about') return Boolean(model.profile.about.pt || model.profile.about.en);
+  if (id === 'about') return Object.values(model.profile.about).some(Boolean);
   if (id === 'contact') return true;
   return model[id]?.length > 0;
 }

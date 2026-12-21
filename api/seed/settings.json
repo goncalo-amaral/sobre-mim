@@ -73,7 +73,8 @@
     "design": {
       "layout": "classic",
       "animations": true
-    }
+    },
+    "languages": ["en"]
   },
   "published": {
     "sections": [
@@ -145,6 +146,7 @@
     "design": {
       "layout": "classic",
       "animations": true
-    }
+    },
+    "languages": ["en"]
   }
 }

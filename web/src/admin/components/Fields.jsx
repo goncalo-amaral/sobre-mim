@@ -1,4 +1,4 @@
-/** Campos reutilizados nos formulários: PT e EN lado a lado, mês, markdown com pré-visualização, imagem. */
+/** Campos reutilizados nos formulários: as línguas ativas lado a lado, mês, markdown com pré-visualização, imagem. */
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -20,10 +20,13 @@ import { IconPhoto, IconX } from '@tabler/icons-react';
 import { renderMarkdown } from '@sm/shared/markdown.js';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
+import { useLangs } from '../ContentContext.jsx';
 
-const LANG_LABEL = { pt: 'PT', en: 'EN' };
+const LANG_LABEL = (lang) => lang.toUpperCase();
+/** Colunas no computador: uma por língua, até duas (com mais, passam para a linha seguinte). */
+const cols = (langs) => ({ base: 1, md: Math.min(langs.length, 2) });
 
-/** Texto nas duas línguas (lado a lado no computador, um por baixo do outro no telemóvel). */
+/** Texto nas línguas ativas (lado a lado no computador, um por baixo do outro no telemóvel). */
 export function LocalizedInput({
   label,
   value,
@@ -34,22 +37,25 @@ export function LocalizedInput({
   maxLength,
   required,
   description,
+  langs: forced,
 }) {
   const Field = multiline ? Textarea : TextInput;
+  const active = useLangs();
+  const langs = forced ?? active;
   return (
     <Input.Wrapper label={label} description={description} required={required}>
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs" mt={4}>
-        {['pt', 'en'].map((lang) => (
+      <SimpleGrid cols={cols(langs)} spacing="xs" mt={4}>
+        {langs.map((lang) => (
           <Field
             key={lang}
-            aria-label={`${label} (${LANG_LABEL[lang]})`}
+            aria-label={`${label} (${LANG_LABEL(lang)})`}
             leftSection={
               <Badge size="xs" variant="light">
-                {LANG_LABEL[lang]}
+                {LANG_LABEL(lang)}
               </Badge>
             }
             leftSectionWidth={44}
-            value={value[lang]}
+            value={value[lang] ?? ''}
             maxLength={maxLength}
             autosize={multiline || undefined}
             minRows={multiline ? 2 : undefined}
@@ -62,9 +68,10 @@ export function LocalizedInput({
   );
 }
 
-/** Markdown nas duas línguas, com separador Editar / Pré-visualizar. */
+/** Markdown nas línguas ativas, com separador Editar / Pré-visualizar. */
 export function LocalizedMarkdown({ label, value, onChange, errors = {}, path, maxLength = 8000 }) {
   const [mode, setMode] = useState('edit');
+  const langs = useLangs();
   return (
     <Input.Wrapper
       label={
@@ -86,25 +93,25 @@ export function LocalizedMarkdown({ label, value, onChange, errors = {}, path, m
           { value: 'preview', label: 'Pré-visualizar' },
         ]}
       />
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs" mt="xs">
-        {['pt', 'en'].map((lang) =>
+      <SimpleGrid cols={cols(langs)} spacing="xs" mt="xs">
+        {langs.map((lang) =>
           mode === 'edit' ? (
             <Textarea
               key={lang}
-              aria-label={`${label} (${LANG_LABEL[lang]})`}
-              label={LANG_LABEL[lang]}
+              aria-label={`${label} (${LANG_LABEL(lang)})`}
+              label={LANG_LABEL(lang)}
               autosize
               minRows={4}
               maxRows={18}
               maxLength={maxLength}
-              value={value[lang]}
+              value={value[lang] ?? ''}
               error={errors[`${path}.${lang}`]}
               onChange={(e) => onChange({ ...value, [lang]: e.currentTarget.value })}
             />
           ) : (
             <Card key={lang} withBorder padding="sm">
               <Text size="xs" fw={700} c="dimmed" mb={4}>
-                {LANG_LABEL[lang]}
+                {LANG_LABEL(lang)}
               </Text>
               {/* HTML seguro: markdown-it com html desligado e links filtrados. */}
               <div

@@ -54,7 +54,7 @@ export function markdownToText(source) {
  * por isso o markdown-it não entra no JavaScript do site público.
  */
 export function withMarkdownHtml(model) {
-  const html = (l) => ({ pt: renderMarkdown(l.pt), en: renderMarkdown(l.en) });
+  const html = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, renderMarkdown(v)]));
   return {
     ...model,
     profile: { ...model.profile, about: html(model.profile.about) },

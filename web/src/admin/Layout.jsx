@@ -44,7 +44,8 @@ import {
   IconWorld,
   IconCode,
 } from '@tabler/icons-react';
-import { useContent, reportError } from './ContentContext.jsx';
+import { useContent, useLangs, reportError } from './ContentContext.jsx';
+import { LANG_NATIVE } from '@sm/shared/i18n.js';
 import { api } from './api.js';
 import { accountUrl, logout, userInfo } from './auth.js';
 import { NoAccess } from './NoAccess.jsx';
@@ -163,6 +164,7 @@ function PublishButton() {
 export function Layout() {
   const [opened, { toggle, close }] = useDisclosure();
   const { state, error } = useContent();
+  const langs = useLangs();
   const location = useLocation();
   const user = userInfo();
 
@@ -192,12 +194,11 @@ export function Layout() {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>Rascunho</Menu.Label>
-                <Menu.Item component="a" href="/admin/preview/pt" target="_blank">
-                  Português
-                </Menu.Item>
-                <Menu.Item component="a" href="/admin/preview/en" target="_blank">
-                  English
-                </Menu.Item>
+                {langs.map((l) => (
+                  <Menu.Item key={l} component="a" href={`/admin/preview/${l}`} target="_blank">
+                    {LANG_NATIVE[l]}
+                  </Menu.Item>
+                ))}
                 <Menu.Label>Publicado</Menu.Label>
                 <Menu.Item
                   component="a"

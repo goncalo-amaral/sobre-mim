@@ -1,10 +1,19 @@
 /**
  * Schemas zod partilhados pelo painel de administração (validação no browser) e pela API (validação em todas as escritas).
- * Todos os textos visíveis no site são bilingues: { pt, en }.
+ * Os textos visíveis no site têm uma versão por língua: { pt, en?, es?, fr?, de?, it? }. O PT é a língua
+ * principal (sempre ativa); as outras ligam-se nas configurações (settings.languages).
  */
 import { z } from 'zod';
 
-export const LANGS = /** @type {const} */ (['pt', 'en']);
+/** Línguas suportadas (com os textos fixos traduzidos em shared/i18n.js). A primeira é a principal. */
+export const LANGS = /** @type {const} */ (['pt', 'en', 'es', 'fr', 'de', 'it']);
+/** Línguas que se podem ativar além do PT. */
+export const EXTRA_LANGS = LANGS.slice(1);
+/** Línguas ativas por omissão (ficheiros anteriores a esta opção: PT e EN, como antes). */
+export const DEFAULT_EXTRA_LANGS = ['en'];
+
+/** Línguas do site (PT primeiro, depois as ativas pela ordem escolhida). */
+export const siteLangs = (settings) => ['pt', ...(settings?.languages ?? DEFAULT_EXTRA_LANGS)];
 
 /** Secções do site público que podem ser ordenadas e ocultadas (o hero fica sempre no topo). */
 export const SECTION_IDS = /** @type {const} */ ([
@@ -56,8 +65,13 @@ const month = z.string().regex(MONTH_RE, 'Data inválida (AAAA-MM)');
 /** Texto curto numa só língua. */
 const text = (max = 200) => z.string().trim().max(max);
 
-/** Texto nas duas línguas. */
-export const localized = (max = 200) => z.object({ pt: text(max), en: text(max) }).strict();
+/** Texto por língua: o PT é obrigatório (pode estar vazio); as outras só existem quando preenchidas. */
+export const localized = (max = 200) =>
+  z
+    .object(
+      Object.fromEntries(LANGS.map((l) => [l, l === 'pt' ? text(max) : text(max).optional()])),
+    )
+    .strict();
 
 /** Só http(s) — usado em todos os links mostrados no site. */
 export const httpUrl = z
@@ -218,7 +232,7 @@ export const CvSettingSchema = z
     mode: z.enum(['generated', 'uploaded']),
     file: z
       .string()
-      .regex(/^cv-(pt|en)-[a-f0-9]{16}\.pdf$/)
+      .regex(new RegExp(`^cv-(${LANGS.join('|')})-[a-f0-9]{16}\\.pdf$`))
       .nullable(),
   })
   .strict();
@@ -254,7 +268,25 @@ export const SettingsSchema = z
         dark: z.string().regex(HEX_COLOR_RE, 'Cor inválida (#rrggbb)'),
       })
       .strict(),
-    cv: z.object({ pt: CvSettingSchema, en: CvSettingSchema }).strict(),
+    /** CV por língua (as línguas acrescentadas depois têm default: PDF gerado). */
+    cv: z
+      .object(
+        Object.fromEntries(
+          LANGS.map((l) => [
+            l,
+            l === 'pt'
+              ? CvSettingSchema
+              : CvSettingSchema.default({ mode: 'generated', file: null }),
+          ]),
+        ),
+      )
+      .strict(),
+    /** Línguas ativas além do PT, pela ordem do seletor (campo acrescentado depois: em falta = EN). */
+    languages: z
+      .array(z.enum(EXTRA_LANGS))
+      .max(EXTRA_LANGS.length)
+      .refine((l) => new Set(l).size === l.length, 'Língua repetida')
+      .default(DEFAULT_EXTRA_LANGS),
     /** Aspeto do site público (campo acrescentado depois: em falta = design original). */
     design: z
       .object({ layout: z.enum(DESIGNS), animations: z.boolean() })
@@ -263,7 +295,8 @@ export const SettingsSchema = z
   })
   .strict()
   .superRefine((s, ctx) => {
-    for (const lang of LANGS) {
+    // Só as línguas ativas: uma desligada pode ficar com uma escolha antiga incompleta.
+    for (const lang of siteLangs(s)) {
       if (s.cv[lang].mode === 'uploaded' && !s.cv[lang].file) {
         ctx.addIssue({
           code: 'custom',
@@ -403,4 +436,30 @@ export function mediaRefs(domain, content) {
     return content.items.map((x) => x.logo).filter(Boolean);
   }
   return [];
+}
+
+/**
+ * Textos por traduzir numa língua: campos com texto em PT e vazios nessa língua (todos os domínios do
+ * conteúdo, exceto os textos alternativos das imagens, que têm um valor por omissão).
+ * @param {Record<string, any>} content rascunho ou publicado, por domínio
+ * @param {string} lang
+ * @returns {number}
+ */
+export function missingTranslations(content, lang) {
+  let n = 0;
+  const isLocalized = (o) =>
+    typeof o.pt === 'string' && Object.keys(o).every((k) => LANGS.includes(k));
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    if (isLocalized(v)) {
+      if (v.pt.trim() && !v[lang]?.trim()) n++;
+      return;
+    }
+    // Itens ocultos não aparecem no site: não contam.
+    if (v.visible === false) return;
+    Object.values(v).forEach(walk);
+  };
+  for (const domain of CONTENT_DOMAINS) walk(content[domain]);
+  return n;
 }

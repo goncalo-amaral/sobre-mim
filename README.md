@@ -41,6 +41,7 @@ Não há Node.js no servidor: tudo corre em containers.
   publicar). O HTML leva `data-design`; o CSS de cada um está em `src/public/designs.css` (o Clássico é só o
   `site.css`) e o Bento e o Tech têm um topo próprio (`Hero.jsx`). As **animações ao scroll** (ligadas por omissão)
   são postas pelo `enhance.js`: sem JS ou com «reduzir movimento» nada fica escondido nem animado.
+- **Idiomas.** PT sempre principal (em `/`); EN, ES, FR, DE e IT ligam-se e desligam-se em Configurações → Idiomas do site (`settings.languages`, por omissão `["en"]`). Cada idioma ativo tem página (`/en/`, `/es/`, …), CV em PDF, hreflang e entrada no sitemap; os textos fixos estão em `shared/i18n.js`. Um idioma desligado redireciona (302) para `/`. O painel mostra um campo por idioma ativo e quantos textos faltam traduzir.
 - **Logótipos.** Experiência, formação e certificações têm um logótipo opcional (imagem da biblioteca), mostrado num
   quadrado branco ao lado do nome. Os campos `design` e `logo` têm valor por omissão: os ficheiros de `data/`
   anteriores continuam válidos e passam a tê-los na próxima gravação.

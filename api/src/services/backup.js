@@ -12,7 +12,7 @@ import { pipeline } from 'node:stream/promises';
 import yazl from 'yazl';
 import yauzl from 'yauzl';
 import { fileTypeFromFile } from 'file-type';
-import { CONTENT_DOMAINS, mediaRefs, validate } from '@sm/shared/schema.js';
+import { CONTENT_DOMAINS, LANGS, mediaRefs, validate } from '@sm/shared/schema.js';
 import { DATA_FILES, fileSchema } from '../store/store.js';
 import { writeJsonAtomic, fsyncDir } from '../lib/atomic.js';
 import { stamp } from '../lib/ids.js';
@@ -26,7 +26,9 @@ export const PRE_IMPORT_KEEP = 3;
 const JSON_MAX = 5 * 1024 * 1024;
 const FILE_MAX = 15 * 1024 * 1024;
 
-const MEDIA_FILE = /^media\/([a-f0-9]{16}-\d{2,4}\.webp|cv-(pt|en)-[a-f0-9]{16}\.pdf)$/;
+const MEDIA_FILE = new RegExp(
+  `^media/([a-f0-9]{16}-\\d{2,4}\\.webp|cv-(${LANGS.join('|')})-[a-f0-9]{16}\\.pdf)$`,
+);
 const JSON_FILE = new RegExp(`^(manifest|${DATA_FILES.join('|')})\\.json$`);
 
 const invalid = (msg) => new HttpError(422, `Backup inválido: ${msg}`);
@@ -161,8 +163,8 @@ export function createBackup({ store }) {
       }
     }
     for (const kind of ['draft', 'published']) {
-      for (const lang of ['pt', 'en']) {
-        const file = data.settings[kind].cv[lang].file;
+      for (const lang of LANGS) {
+        const file = data.settings[kind].cv[lang]?.file;
         if (file && !names.has(`media/${file}`)) throw invalid(`falta media/${file}`);
       }
     }

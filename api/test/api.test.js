@@ -205,14 +205,18 @@ describe('design e logótipos', () => {
       const file = path.join(env.dataDir, `${name}.json`);
       const data = JSON.parse(await fs.readFile(file, 'utf8'));
       for (const kind of ['draft', 'published']) {
-        if (name === 'settings') delete data[kind].design;
-        else for (const item of data[kind].items) delete item.logo;
+        if (name === 'settings') {
+          delete data[kind].design;
+          delete data[kind].languages;
+        } else for (const item of data[kind].items) delete item.logo;
       }
       await fs.writeFile(file, JSON.stringify(data));
     }
     await env.store.reload();
     const s = env.store.getContent('settings');
     expect(s.published.design).toEqual({ layout: 'classic', animations: true });
+    expect(s.published.languages).toEqual(['en']);
+    expect(s.published.cv.es).toEqual({ mode: 'generated', file: null });
     expect(s.dirty).toBe(false);
     expect(env.store.getContent('experience').draft.items[0].logo).toBeNull();
     await env.site.generate();
@@ -266,6 +270,102 @@ describe('design e logótipos', () => {
     const del = await request(env.app).delete(`/api/admin/media/${up.body.id}`).set(h);
     expect(del.status).toBe(409);
     expect(del.body.usage).toEqual(['experience.draft']);
+  });
+});
+
+describe('idiomas', () => {
+  /** Muda as línguas ativas (e opcionalmente o perfil) e publica. */
+  async function publishLangs(languages, profilePatch) {
+    const h = await auth();
+    const set = await request(env.app).get('/api/admin/content/settings').set(h);
+    await request(env.app)
+      .put('/api/admin/content/settings')
+      .set(h)
+      .send({ version: set.body.version, draft: { ...set.body.draft, languages } })
+      .expect(200);
+    if (profilePatch) {
+      const prof = await request(env.app).get('/api/admin/content/profile').set(h);
+      await request(env.app)
+        .put('/api/admin/content/profile')
+        .set(h)
+        .send({ version: prof.body.version, draft: { ...prof.body.draft, ...profilePatch } })
+        .expect(200);
+    }
+    await request(env.app).post('/api/admin/publish').set(h).expect(200);
+  }
+
+  it('por omissão: PT e EN, com hreflang e sitemap das duas', async () => {
+    const home = await request(env.app).get('/');
+    expect(home.text).toContain('hreflang="en"');
+    expect(home.text).not.toContain('hreflang="es"');
+    expect((await request(env.app).get('/en/')).status).toBe(200);
+    expect((await request(env.app).get('/es/')).status).toBe(302);
+  });
+
+  it('desligar o EN: /en/ volta ao início (302), sem hreflang nem EN no sitemap', async () => {
+    await publishLangs([]);
+    const en = await request(env.app).get('/en/');
+    expect(en.status).toBe(302);
+    expect(en.headers.location).toBe('/');
+    const home = await request(env.app).get('/');
+    expect(home.status).toBe(200);
+    expect(home.text).not.toContain('hreflang');
+    const map = (await request(env.app).get('/sitemap.xml')).text;
+    expect(map).not.toContain('/en/');
+    expect(map).not.toContain('xhtml:link');
+    // O 404 de um caminho EN, com o EN desligado, fica em PT.
+    expect((await request(env.app).get('/en/nada').set('Accept', 'text/html')).text).toContain(
+      'Página não encontrada',
+    );
+  });
+
+  it('ligar o espanhol: página /es/ com lang, hreflang e textos em espanhol', async () => {
+    await publishLangs(['en', 'es'], {
+      headline: { pt: 'Título PT', en: 'Title EN', es: 'Título ES' },
+    });
+    const es = await request(env.app).get('/es/');
+    expect(es.status).toBe(200);
+    expect(es.text).toContain('<html lang="es"');
+    expect(es.text).toContain('Título ES');
+    expect(es.text).toContain('hreflang="es" href="https://goncaloamaral.pt/es/"');
+    expect(es.text).toContain('og:locale" content="es_ES"');
+    expect((await request(env.app).get('/es')).headers.location).toBe('/es/');
+    expect((await request(env.app).get('/sitemap.xml')).text).toContain(
+      '<loc>https://goncaloamaral.pt/es/</loc>',
+    );
+    expect((await request(env.app).get('/fr/')).status).toBe(302);
+  });
+
+  it('recusa línguas desconhecidas, repetidas ou o PT na lista', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/settings').set(h);
+    for (const languages of [['xx'], ['en', 'en'], ['pt']]) {
+      const res = await request(env.app)
+        .put('/api/admin/content/settings')
+        .set(h)
+        .send({ version: body.version, draft: { ...body.draft, languages } });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('textos por traduzir: só campos com PT, só itens visíveis', async () => {
+    const { missingTranslations } = await import('@sm/shared/schema.js');
+    const content = {
+      profile: {
+        name: 'X',
+        headline: { pt: 'a', en: 'b' },
+        about: { pt: 'c' },
+        tagline: { pt: '' },
+      },
+      experience: {
+        items: [
+          { visible: true, role: { pt: 'r' } },
+          { visible: false, role: { pt: 'oculto' } },
+        ],
+      },
+    };
+    expect(missingTranslations(content, 'en')).toBe(2);
+    expect(missingTranslations(content, 'es')).toBe(3);
   });
 });
 

@@ -17,12 +17,13 @@ import { IconDeviceFloppy, IconTrash, IconUpload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { api } from '../api.js';
-import { useContent, reportError } from '../ContentContext.jsx';
+import { useContent, useLangs, reportError } from '../ContentContext.jsx';
 import { ACCEPT, uploadImage } from '../components/MediaPickerModal.jsx';
 
 function MediaCard({ item, onSaved, onDeleted }) {
   const [alt, setAlt] = useState(item.alt);
-  const changed = alt.pt !== item.alt.pt || alt.en !== item.alt.en;
+  const langs = useLangs();
+  const changed = langs.some((l) => (alt[l] ?? '') !== (item.alt[l] ?? ''));
   useEffect(() => setAlt(item.alt), [item.alt]);
   return (
     <Card withBorder padding="sm">
@@ -47,20 +48,16 @@ function MediaCard({ item, onSaved, onDeleted }) {
             </Badge>
           )}
         </Group>
-        <TextInput
-          size="xs"
-          label="Texto alternativo (PT)"
-          value={alt.pt}
-          maxLength={200}
-          onChange={(e) => setAlt({ ...alt, pt: e.currentTarget.value })}
-        />
-        <TextInput
-          size="xs"
-          label="Texto alternativo (EN)"
-          value={alt.en}
-          maxLength={200}
-          onChange={(e) => setAlt({ ...alt, en: e.currentTarget.value })}
-        />
+        {langs.map((l) => (
+          <TextInput
+            key={l}
+            size="xs"
+            label={`Texto alternativo (${l.toUpperCase()})`}
+            value={alt[l] ?? ''}
+            maxLength={200}
+            onChange={(e) => setAlt({ ...alt, [l]: e.currentTarget.value })}
+          />
+        ))}
         <Group justify="space-between">
           <Button
             size="xs"

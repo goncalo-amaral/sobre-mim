@@ -1,6 +1,8 @@
 import {
   Alert,
+  Badge,
   Button,
+  Checkbox,
   ColorInput,
   FileButton,
   Group,
@@ -15,7 +17,8 @@ import {
 } from '@mantine/core';
 import { IconUpload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
-import { UI } from '@sm/shared/i18n.js';
+import { UI, LANG_NAME_PT } from '@sm/shared/i18n.js';
+import { EXTRA_LANGS, missingTranslations, siteLangs } from '@sm/shared/schema.js';
 import { useDraft } from '../useDraft.js';
 import { useContent, reportError } from '../ContentContext.jsx';
 import { api } from '../api.js';
@@ -47,6 +50,8 @@ export function SettingsPage() {
   const s = draft.value;
   const e = draft.errors;
   const set = (patch) => draft.setValue({ ...s, ...patch });
+  const langs = siteLangs(s);
+  const cvOf = (lang) => s.cv[lang] ?? { mode: 'generated', file: null };
 
   async function uploadCv(lang, file) {
     if (!file) return;
@@ -71,6 +76,12 @@ export function SettingsPage() {
       <DesignPicker
         value={s.design ?? { layout: 'classic', animations: true }}
         onChange={(design) => set({ design })}
+      />
+
+      <LanguagesCard
+        value={s.languages ?? ['en']}
+        content={{ ...state.draft, settings: s }}
+        onChange={(languages) => set({ languages })}
       />
 
       <Paper withBorder p="md">
@@ -109,6 +120,7 @@ export function SettingsPage() {
             SEO e partilha
           </Title>
           <LocalizedInput
+            langs={langs}
             label="Título da página"
             description="Até 70 caracteres"
             value={s.seo.title}
@@ -118,6 +130,7 @@ export function SettingsPage() {
             onChange={(title) => set({ seo: { ...s.seo, title } })}
           />
           <LocalizedInput
+            langs={langs}
             label="Descrição"
             description="Até 170 caracteres (resultados de pesquisa e partilhas)"
             value={s.seo.description}
@@ -217,18 +230,18 @@ export function SettingsPage() {
           teu para cada língua.
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          {['pt', 'en'].map((lang) => (
+          {langs.map((lang) => (
             <Stack key={lang} gap="xs">
-              <Text fw={600}>{lang === 'pt' ? 'Português' : 'Inglês'}</Text>
+              <Text fw={600}>{LANG_NAME_PT[lang]}</Text>
               <SegmentedControl
-                value={s.cv[lang].mode}
-                onChange={(mode) => set({ cv: { ...s.cv, [lang]: { ...s.cv[lang], mode } } })}
+                value={cvOf(lang).mode}
+                onChange={(mode) => set({ cv: { ...s.cv, [lang]: { ...cvOf(lang), mode } } })}
                 data={[
                   { value: 'generated', label: 'Gerado' },
                   { value: 'uploaded', label: 'PDF enviado' },
                 ]}
               />
-              {s.cv[lang].mode === 'uploaded' && (
+              {cvOf(lang).mode === 'uploaded' && (
                 <Group gap="xs">
                   <FileButton accept="application/pdf" onChange={(f) => uploadCv(lang, f)}>
                     {(props) => (
@@ -238,19 +251,19 @@ export function SettingsPage() {
                         size="xs"
                         leftSection={<IconUpload size={14} />}
                       >
-                        {s.cv[lang].file ? 'Trocar PDF' : 'Enviar PDF'}
+                        {cvOf(lang).file ? 'Trocar PDF' : 'Enviar PDF'}
                       </Button>
                     )}
                   </FileButton>
-                  <Text size="xs" c={s.cv[lang].file ? 'dimmed' : 'red'}>
-                    {s.cv[lang].file ?? 'Falta enviar o PDF'}
+                  <Text size="xs" c={cvOf(lang).file ? 'dimmed' : 'red'}>
+                    {cvOf(lang).file ?? 'Falta enviar o PDF'}
                   </Text>
                 </Group>
               )}
             </Stack>
           ))}
         </SimpleGrid>
-        {e['cv.pt.file'] || e['cv.en.file'] ? (
+        {langs.some((l) => e[`cv.${l}.file`]) ? (
           <Alert color="red" mt="sm">
             Falta enviar o PDF de uma das línguas.
           </Alert>
@@ -259,5 +272,53 @@ export function SettingsPage() {
 
       <EditorBar draft={draft} />
     </Stack>
+  );
+}
+
+/** Línguas do site: o PT é sempre o principal (em /); as outras ligam-se e desligam-se aqui. */
+function LanguagesCard({ value, content, onChange }) {
+  const toggle = (lang, on) =>
+    onChange(EXTRA_LANGS.filter((l) => (l === lang ? on : value.includes(l))));
+  return (
+    <Paper withBorder p="md">
+      <Title order={3} size="h4" mb="xs">
+        Idiomas do site
+      </Title>
+      <Text size="sm" c="dimmed" mb="sm">
+        O português é o idioma principal (em /). Cada idioma ligado tem a sua página (/en/, /es/,
+        …), o seu CV em PDF e aparece no seletor de idioma. Os textos fixos (títulos, botões,
+        formulário) já vêm traduzidos; os teus textos escreves-os em cada formulário. Desligar um
+        idioma não apaga os textos dele.
+      </Text>
+      <Stack gap="xs">
+        <Group gap="xs">
+          <Checkbox checked disabled label="Português" aria-describedby="lang-pt-main" />
+          <Badge size="sm" variant="light" id="lang-pt-main">
+            principal
+          </Badge>
+        </Group>
+        {EXTRA_LANGS.map((lang) => {
+          const on = value.includes(lang);
+          const missing = on ? missingTranslations(content, lang) : 0;
+          return (
+            <Group key={lang} gap="xs">
+              <Checkbox
+                checked={on}
+                label={LANG_NAME_PT[lang]}
+                data-testid={`lang-${lang}`}
+                onChange={(ev) => toggle(lang, ev.currentTarget.checked)}
+              />
+              {on && (
+                <Badge size="sm" variant="light" color={missing ? 'orange' : 'teal'}>
+                  {missing
+                    ? `${missing} ${missing === 1 ? 'texto' : 'textos'} por traduzir`
+                    : 'tudo traduzido'}
+                </Badge>
+              )}
+            </Group>
+          );
+        })}
+      </Stack>
+    </Paper>
   );
 }

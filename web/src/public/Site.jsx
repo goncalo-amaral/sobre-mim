@@ -5,7 +5,7 @@
  * Sem atributos style: a CSP do site não permite estilos inline.
  */
 import { useEffect, useState } from 'react';
-import { UI, SECTION_ANCHORS, LANG_PATH } from '@sm/shared/i18n.js';
+import { UI, SECTION_ANCHORS, LANG_PATH, LANG_NATIVE } from '@sm/shared/i18n.js';
 import { sectionHasContent } from '@sm/shared/content.js';
 import { Nav } from './Nav.jsx';
 import { Hero } from './Hero.jsx';
@@ -57,10 +57,11 @@ const SECTION_ICONS = {
 const TOP_NAV = new Set(['tech', 'bento', 'editorial']);
 
 /**
- * @param {{ model: any, lang: 'pt'|'en', preview?: boolean }} props
+ * @param {{ model: any, lang: string, preview?: boolean }} props
  */
 export function Site({ model, lang, preview = false }) {
   const t = UI[lang];
+  const others = (model.langs ?? ['pt', 'en']).filter((l) => l !== lang);
   const sections = model.sections.filter((id) => sectionHasContent(model, id));
   const design = model.design ?? { layout: 'classic', animations: true };
   // Mês "de hoje": o da geração no servidor, atualizado depois de hidratar.
@@ -107,15 +108,15 @@ export function Site({ model, lang, preview = false }) {
           <p>
             © {month.slice(0, 4)} {model.profile.name}. {t.footer}
           </p>
-          <p>
-            <a
-              href={LANG_PATH[lang === 'pt' ? 'en' : 'pt']}
-              hrefLang={lang === 'pt' ? 'en' : 'pt-PT'}
-              lang={lang === 'pt' ? 'en' : 'pt-PT'}
-            >
-              {t.langSwitch}
-            </a>
-          </p>
+          {others.length > 0 && (
+            <nav className="footer__langs" aria-label={t.otherLanguages}>
+              {others.map((l) => (
+                <a key={l} href={LANG_PATH[l]} hrefLang={UI[l].htmlLang} lang={UI[l].htmlLang}>
+                  {LANG_NATIVE[l]}
+                </a>
+              ))}
+            </nav>
+          )}
         </footer>
       </main>
     </div>

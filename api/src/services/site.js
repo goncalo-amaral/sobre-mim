@@ -1,6 +1,6 @@
 /**
  * Páginas públicas pré-renderizadas: a cada publicação (e no arranque, se o build ou o conteúdo
- * mudaram) o HTML de / e /en/ é gerado com o React no servidor (SSR, sem Chromium) e guardado em
+ * mudaram) o HTML de / e de cada língua ativa (/en/, /es/, …) é gerado com o React no servidor (SSR, sem Chromium) e guardado em
  * data/generated/. O mesmo modelo vai no HTML em JSON para a hidratação no browser.
  */
 import fs from 'node:fs/promises';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildSiteModel, heroPhotoSizes, mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { UI, LANG_PATH } from '@sm/shared/i18n.js';
-import { LANGS } from '@sm/shared/schema.js';
+import { LANGS, siteLangs } from '@sm/shared/schema.js';
 import { currentMonth } from '@sm/shared/format.js';
 import { markdownToText, withMarkdownHtml } from '@sm/shared/markdown.js';
 import { writeFileAtomic, writeJsonAtomic, readJson, exists } from '../lib/atomic.js';
@@ -83,13 +83,24 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     return r;
   }
 
+  /** Alternativas por língua (só quando há mais de uma). tag: 'link' (HTML) ou 'xhtml:link' (sitemap). */
+  function hreflangs(langs, tag) {
+    if (langs.length < 2) return [];
+    const one = (code, l) =>
+      `<${tag} rel="alternate" hreflang="${code}" href="${esc(appOrigin + LANG_PATH[l])}" />`;
+    return [...langs.map((l) => one(UI[l].htmlLang, l)), one('x-default', 'pt')];
+  }
+
+  /** Línguas ativas no conteúdo publicado. */
+  const publishedLangs = () => siteLangs(store.getAll('published').settings);
+
   function accentCss(accent) {
     return `:root{--sm-accent-light:${accent.light};--sm-accent-dark:${accent.dark}}\n`;
   }
 
   function head(model, lang, files, font) {
     const t = UI[lang];
-    const other = lang === 'pt' ? 'en' : 'pt';
+    const others = model.langs.filter((l) => l !== lang);
     const url = `${appOrigin}${LANG_PATH[lang]}`;
     const title = model.seo.title[lang] || model.profile.name;
     const description =
@@ -123,16 +134,14 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       `<meta name="description" content="${esc(description)}" />`,
       `<meta name="robots" content="${model.seo.indexable ? 'index, follow' : 'noindex, nofollow'}" />`,
       `<link rel="canonical" href="${esc(url)}" />`,
-      `<link rel="alternate" hreflang="pt-PT" href="${esc(appOrigin + LANG_PATH.pt)}" />`,
-      `<link rel="alternate" hreflang="en" href="${esc(appOrigin + LANG_PATH.en)}" />`,
-      `<link rel="alternate" hreflang="x-default" href="${esc(appOrigin + LANG_PATH.pt)}" />`,
+      ...hreflangs(model.langs, 'link'),
       `<meta property="og:type" content="profile" />`,
       `<meta property="og:title" content="${esc(title)}" />`,
       `<meta property="og:description" content="${esc(description)}" />`,
       `<meta property="og:url" content="${esc(url)}" />`,
       `<meta property="og:site_name" content="${esc(model.profile.name)}" />`,
       `<meta property="og:locale" content="${t.ogLocale}" />`,
-      `<meta property="og:locale:alternate" content="${UI[other].ogLocale}" />`,
+      ...others.map((l) => `<meta property="og:locale:alternate" content="${UI[l].ogLocale}" />`),
       `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
       `<meta name="twitter:title" content="${esc(title)}" />`,
       `<meta name="twitter:description" content="${esc(description)}" />`,
@@ -177,16 +186,22 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     await writeFileAtomic(path.join(store.paths.generated, accent), css);
 
     const more = extras ? await extras(model) : {};
-    const files = { accent, og: more.og ?? null, cv: more.cv ?? { pt: null, en: null } };
+    const files = { accent, og: more.og ?? null, cv: more.cv ?? {} };
 
-    for (const lang of LANGS) {
-      const pageModel = { ...withMarkdownHtml(model), lang, cv: files.cv[lang] };
+    for (const l of Object.keys(pages)) delete pages[l];
+    for (const lang of model.langs) {
+      const pageModel = { ...withMarkdownHtml(model), lang, cv: files.cv[lang] ?? null };
       const html = template
         .replace(/<html lang="[^"]*"/, `<html lang="${UI[lang].htmlLang}"`)
         .replace('<!--app-head-->', head(pageModel, lang, files, font))
         .replace('<!--app-html-->', () => render(pageModel, lang));
       await writeFileAtomic(path.join(dir, `${lang}.html`), html);
       pages[lang] = html;
+    }
+
+    // Apaga as páginas das línguas desligadas.
+    for (const l of LANGS) {
+      if (!model.langs.includes(l)) await fs.rm(path.join(dir, `${l}.html`), { force: true });
     }
 
     // Apaga CSS de destaque antigos (só fica o atual).
@@ -214,9 +229,10 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     const contentHash = shortHash(
       JSON.stringify([store.getAll('published'), store.getMedia().items]),
     );
+    const langs = publishedLangs();
     const okFiles =
       prev &&
-      (await Promise.all(LANGS.map((l) => exists(path.join(dir, `${l}.html`))))).every(Boolean) &&
+      (await Promise.all(langs.map((l) => exists(path.join(dir, `${l}.html`))))).every(Boolean) &&
       (await exists(path.join(store.paths.generated, prev.accent ?? 'x')));
     if (
       !prev ||
@@ -228,7 +244,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       return generate();
     }
     state = prev;
-    for (const lang of LANGS)
+    for (const lang of langs)
       pages[lang] = await fs.readFile(path.join(dir, `${lang}.html`), 'utf8');
     return state;
   }
@@ -258,14 +274,15 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
 
   function sitemap() {
     const lastmod = (store.lastUpdates().publishedAt ?? new Date().toISOString()).slice(0, 10);
-    const urls = LANGS.map(
-      (lang) => `  <url>
-    <loc>${esc(appOrigin + LANG_PATH[lang])}</loc>
-    <lastmod>${lastmod}</lastmod>
-    <xhtml:link rel="alternate" hreflang="pt-PT" href="${esc(appOrigin + LANG_PATH.pt)}" />
-    <xhtml:link rel="alternate" hreflang="en" href="${esc(appOrigin + LANG_PATH.en)}" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(appOrigin + LANG_PATH.pt)}" />
-  </url>`,
+    const langs = publishedLangs();
+    const urls = langs.map((lang) =>
+      [
+        '  <url>',
+        `    <loc>${esc(appOrigin + LANG_PATH[lang])}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+        ...hreflangs(langs, 'xhtml:link').map((x) => `    ${x}`),
+        '  </url>',
+      ].join('\n'),
     );
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -287,5 +304,8 @@ ${urls.join('\n')}
     ].join('\n');
   }
 
-  return { generate, ensure, page, sitemap, robots, state: () => state };
+  /** A língua tem página (está ativa no publicado)? */
+  const hasLang = (lang) => Boolean(pages[lang]);
+
+  return { generate, ensure, page, hasLang, sitemap, robots, state: () => state };
 }

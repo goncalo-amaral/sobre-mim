@@ -99,7 +99,7 @@ function initContact() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...data,
-          lang: document.documentElement.lang.startsWith('en') ? 'en' : 'pt',
+          lang: document.documentElement.lang.slice(0, 2),
           t: shownAt,
         }),
       });
