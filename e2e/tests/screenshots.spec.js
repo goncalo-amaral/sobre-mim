@@ -175,6 +175,19 @@ test('designs do site', async ({ browser }) => {
     await saveDraft(page);
     await publish(page);
     if (design === 'classic') break;
+    if (['tech', 'bento', 'editorial'].includes(design)) {
+      // Barra no topo: os links cabem numa só linha na largura mínima em que aparece.
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await ctx.newPage();
+      await p.goto('/');
+      await p.waitForLoadState('networkidle');
+      const links = p.locator('.nav__link');
+      await expect(links.first()).toBeVisible();
+      const first = await links.first().boundingBox();
+      const last = await links.last().boundingBox();
+      expect(Math.abs(first.y - last.y)).toBeLessThan(2);
+      await ctx.close();
+    }
     for (const [size, opts] of Object.entries(SIZES)) {
       for (const scheme of SCHEMES) {
         const ctx = await browser.newContext({

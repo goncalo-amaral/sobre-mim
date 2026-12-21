@@ -642,9 +642,16 @@
   }
 
   .nav__link {
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+
+  /* Maiúsculas espaçadas ocupam mais: menos margem para os 8 links caberem numa linha a 1280 px. */
+  @media (min-width: 1280px) {
+    .nav__link {
+      padding: 0 0.6rem;
+    }
   }
 
   .hero {
