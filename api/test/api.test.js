@@ -201,13 +201,16 @@ describe('design e logótipos', () => {
       .toBuffer();
 
   it('ficheiros de dados anteriores (sem design nem logótipos) continuam válidos', async () => {
-    for (const name of ['settings', 'experience', 'education', 'certifications']) {
+    for (const name of ['settings', 'profile', 'experience', 'education', 'certifications']) {
       const file = path.join(env.dataDir, `${name}.json`);
       const data = JSON.parse(await fs.readFile(file, 'utf8'));
       for (const kind of ['draft', 'published']) {
         if (name === 'settings') {
           delete data[kind].design;
           delete data[kind].languages;
+        } else if (name === 'profile') {
+          delete data[kind].photoShape;
+          delete data[kind].aboutAlign;
         } else for (const item of data[kind].items) delete item.logo;
       }
       await fs.writeFile(file, JSON.stringify(data));
@@ -219,6 +222,10 @@ describe('design e logótipos', () => {
     expect(s.published.cv.es).toEqual({ mode: 'generated', file: null });
     expect(s.dirty).toBe(false);
     expect(env.store.getContent('experience').draft.items[0].logo).toBeNull();
+    const prof = env.store.getContent('profile');
+    expect(prof.published.photoShape).toBe('auto');
+    expect(prof.published.aboutAlign).toBe('justify');
+    expect(prof.dirty).toBe(false);
     await env.site.generate();
     expect((await request(env.app).get('/')).status).toBe(200);
   });
@@ -243,6 +250,43 @@ describe('design e logótipos', () => {
       });
     expect(ok.status).toBe(200);
     expect(ok.body.draft.design).toEqual({ layout: 'bento', animations: false });
+  });
+
+  it('recortar uma imagem cria outra (com o recorte pedido) e valida o pedido', async () => {
+    const h = await auth();
+    const src = await sharp({
+      create: { width: 400, height: 200, channels: 3, background: '#336699' },
+    })
+      .png()
+      .toBuffer();
+    const up = await request(env.app).post('/api/admin/media').set(h).attach('file', src, 'f.png');
+    await request(env.app)
+      .patch(`/api/admin/media/${up.body.id}`)
+      .set(h)
+      .send({ alt: { pt: 'Foto', en: 'Photo' } })
+      .expect(200);
+    const crop = await request(env.app)
+      .post(`/api/admin/media/${up.body.id}/crop`)
+      .set(h)
+      .send({ x: 0.25, y: 0, width: 0.4, height: 1 });
+    expect(crop.status).toBe(201);
+    expect(crop.body.id).not.toBe(up.body.id);
+    expect([crop.body.width, crop.body.height]).toEqual([160, 200]);
+    expect(crop.body.alt).toEqual({ pt: 'Foto', en: 'Photo' });
+    expect(crop.body.originalName).toBe('f - recorte');
+    const file = path.join(env.store.paths.media, `${crop.body.id}-160.webp`);
+    expect((await sharp(file).metadata()).height).toBe(200);
+    // A original continua na biblioteca.
+    const list = await request(env.app).get('/api/admin/media').set(h);
+    expect(list.body.map((m) => m.id)).toEqual(expect.arrayContaining([up.body.id, crop.body.id]));
+
+    const send = (id, body) =>
+      request(env.app).post(`/api/admin/media/${id}/crop`).set(h).send(body);
+    expect((await send(up.body.id, { x: 0.8, y: 0, width: 0.5, height: 1 })).status).toBe(400);
+    expect((await send(up.body.id, { x: 0, y: 0, width: 0.01, height: 0.01 })).status).toBe(400);
+    expect((await send(up.body.id, { x: 0, y: 0, width: 1 })).status).toBe(400);
+    expect((await send('0123456789abcdef', { x: 0, y: 0, width: 1, height: 1 })).status).toBe(404);
+    expect((await request(env.app).post(`/api/admin/media/${up.body.id}/crop`)).status).toBe(401);
   });
 
   it('logótipo tem de existir e, em uso, não pode ser apagado', async () => {

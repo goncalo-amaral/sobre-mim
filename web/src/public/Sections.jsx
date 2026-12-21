@@ -52,7 +52,8 @@ function CardHead({ logo, children }) {
 }
 
 export function About({ model, lang }) {
-  return <Markdown source={model.profile.about[lang]} className="prose prose--lead" />;
+  const align = model.profile.aboutAlign === 'left' ? '' : ' prose--justify';
+  return <Markdown source={model.profile.about[lang]} className={`prose prose--lead${align}`} />;
 }
 
 export function Experience({ model, lang }) {

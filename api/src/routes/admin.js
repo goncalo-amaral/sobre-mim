@@ -7,6 +7,7 @@ import multer from 'multer';
 import {
   ContentUpdateSchema,
   MediaUpdateSchema,
+  MediaCropSchema,
   MessageUpdateSchema,
   CONTENT_DOMAINS,
   LANGS,
@@ -15,7 +16,7 @@ import {
 import { HttpError, ValidationError, notFound } from '../lib/errors.js';
 import { exists } from '../lib/atomic.js';
 import { randomId } from '../lib/ids.js';
-import { IMAGE_MAX_BYTES, deleteImageFiles, processImage } from '../services/images.js';
+import { IMAGE_MAX_BYTES, cropImage, deleteImageFiles, processImage } from '../services/images.js';
 import { IMPORT_MAX_BYTES } from '../services/backup.js';
 
 export const CV_MAX_BYTES = 10 * 1024 * 1024;
@@ -140,6 +141,22 @@ export function adminRoutes({ store, site, audit, backup, cv, status, requireAut
       throw err;
     }
     audit.log(req, 'media.upload', { id: item.id, name: item.originalName });
+    res.status(201).json({ ...item, usage: [] });
+  });
+
+  router.post('/media/:id/crop', async (req, res) => {
+    if (!ID_RE.test(req.params.id)) throw notFound();
+    const crop = check(MediaCropSchema, req.body);
+    const source = store.getMedia().items.find((m) => m.id === req.params.id);
+    if (!source) throw notFound();
+    const item = await cropImage(source, crop, store.paths.media);
+    try {
+      await store.addMedia(item);
+    } catch (err) {
+      await deleteImageFiles(item, store.paths.media);
+      throw err;
+    }
+    audit.log(req, 'media.crop', { id: item.id, from: source.id });
     res.status(201).json({ ...item, usage: [] });
   });
 

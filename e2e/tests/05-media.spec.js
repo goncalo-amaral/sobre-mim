@@ -41,6 +41,83 @@ test('enviar a foto do perfil e publicar', async ({ page, context }) => {
   expect(await img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
 });
 
+test('recortar a foto, escolher a forma, alinhar o Sobre mim e mudar de linha na frase curta', async ({
+  page,
+  browser,
+}) => {
+  const visit = async (opts = {}) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', ...opts });
+    const v = await ctx.newPage();
+    await v.goto('/');
+    return { ctx, v };
+  };
+  let { ctx, v } = await visit();
+  const before = await v.locator('img.hero__photo').getAttribute('src');
+  // Por omissão: forma do design e texto justificado.
+  await expect(v.locator('.site')).toHaveAttribute('data-photo', 'auto');
+  await expect(v.locator('.prose--lead')).toHaveClass(/prose--justify/);
+  await ctx.close();
+
+  await openAdmin(page, '/admin/perfil');
+  const tagline = page.getByRole('textbox', { name: 'Frase curta (PT)' });
+  const original = await tagline.inputValue();
+  try {
+    await page.getByRole('button', { name: 'Recortar' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Recortar imagem' });
+    await dialog.getByText('4:5 (retrato)').click();
+    await dialog.getByRole('button', { name: 'Recortar', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByTestId('shape-square').click();
+    await page.getByText('Alinhado à esquerda').click();
+    await tagline.fill('Primeira linha');
+    await tagline.press('Shift+Enter');
+    await tagline.pressSequentially('segunda linha');
+    await page.screenshot({
+      path: 'screenshots/admin-perfil-foto-forma-desktop-light.png',
+      fullPage: true,
+    });
+    await saveDraft(page);
+    await publish(page);
+
+    ({ ctx, v } = await visit());
+    const img = v.locator('img.hero__photo');
+    expect(await img.getAttribute('src')).not.toBe(before);
+    await expect(v.locator('.site')).toHaveAttribute('data-photo', 'square');
+    const box = await img.boundingBox();
+    expect(Math.abs(box.width - box.height)).toBeLessThan(2);
+    expect(await img.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('0px');
+    await expect(v.locator('.prose--lead')).not.toHaveClass(/prose--justify/);
+    const tag = v.locator('.hero__tagline');
+    await expect(tag).toHaveText('Primeira linha\nsegunda linha');
+    // Duas linhas no ecrã (o \n não é juntado numa só).
+    const lines = await tag.evaluate((el) => {
+      const lh = parseFloat(getComputedStyle(el).lineHeight);
+      return Math.round(el.getBoundingClientRect().height / lh);
+    });
+    expect(lines).toBe(2);
+    await v.screenshot({ path: 'screenshots/site-foto-quadrada-desktop-light.png' });
+    await ctx.close();
+
+    // Retrato no telemóvel.
+    await openAdmin(page, '/admin/perfil');
+    await page.getByTestId('shape-portrait').click();
+    await saveDraft(page);
+    await publish(page);
+    ({ ctx, v } = await visit({ viewport: { width: 390, height: 844 }, isMobile: true }));
+    const p = await v.locator('img.hero__photo').boundingBox();
+    expect(Math.abs(p.height / p.width - 1.25)).toBeLessThan(0.03);
+    await v.screenshot({ path: 'screenshots/site-foto-retrato-mobile-light.png' });
+    await ctx.close();
+  } finally {
+    await openAdmin(page, '/admin/perfil');
+    await page.getByTestId('shape-auto').click();
+    await page.getByText('Justificado', { exact: true }).click();
+    await page.getByRole('textbox', { name: 'Frase curta (PT)' }).fill(original);
+    await saveDraft(page);
+    await publish(page);
+  }
+});
+
 test('recusa ficheiros que não são imagens', async ({ page }) => {
   await openAdmin(page, '/admin/media');
   await page.locator('input[type="file"]').setInputFiles({

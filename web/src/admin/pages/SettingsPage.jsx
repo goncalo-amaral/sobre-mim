@@ -141,6 +141,7 @@ export function SettingsPage() {
             onChange={(description) => set({ seo: { ...s.seo, description } })}
           />
           <MediaField
+            cropAspect="16/9"
             label="Imagem de partilha (Open Graph)"
             description="Opcional: recortada a 1200×630. Sem imagem, é gerada uma com o nome, o título e a foto."
             value={s.seo.ogImage}

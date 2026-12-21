@@ -206,6 +206,27 @@ test('designs do site', async ({ browser }) => {
         await ctx.close();
       }
     }
+    if (design === 'bento') {
+      // Bento com uma forma escolhida: a foto fica centrada no bloco, com essa forma.
+      for (const shape of ['circle', 'portrait']) {
+        await openAdmin(page, '/admin/perfil');
+        await page.getByTestId(`shape-${shape}`).click();
+        await saveDraft(page);
+        await publish(page);
+        for (const [size, opts] of Object.entries(SIZES)) {
+          const ctx = await browser.newContext({ ...opts, reducedMotion: 'reduce' });
+          const p = await ctx.newPage();
+          await p.goto('/');
+          await p.waitForLoadState('networkidle');
+          await p.screenshot({ path: `${DIR}/site-design-bento-foto-${shape}-${size}-light.png` });
+          await ctx.close();
+        }
+      }
+      await openAdmin(page, '/admin/perfil');
+      await page.getByTestId('shape-auto').click();
+      await saveDraft(page);
+      await publish(page);
+    }
   }
   await admin.close();
 });

@@ -16,10 +16,11 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
-import { IconPhoto, IconX } from '@tabler/icons-react';
+import { IconCrop, IconPhoto, IconX } from '@tabler/icons-react';
 import { renderMarkdown } from '@sm/shared/markdown.js';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
+import { CropModal } from './CropModal.jsx';
 import { useLangs } from '../ContentContext.jsx';
 
 const LANG_LABEL = (lang) => lang.toUpperCase();
@@ -167,9 +168,23 @@ export function MonthInput({
   );
 }
 
-/** Escolha de uma imagem da biblioteca (ou envio de uma nova). */
-export function MediaField({ label, value, onChange, media, onUploaded, error, description }) {
+/**
+ * Escolha de uma imagem da biblioteca (ou envio de uma nova), com recorte. `cropAspect` é a proporção
+ * proposta ao recortar ('1', '4/5', '4/3', '16/9').
+ */
+export function MediaField({
+  label,
+  value,
+  onChange,
+  media,
+  onUploaded,
+  error,
+  description,
+  cropAspect = '1',
+  children,
+}) {
   const [open, setOpen] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const item = value ? media.find((m) => m.id === value) : null;
   return (
     <Input.Wrapper label={label} description={description} error={error}>
@@ -198,6 +213,16 @@ export function MediaField({ label, value, onChange, media, onUploaded, error, d
           </Button>
           {item && (
             <Button
+              variant="default"
+              size="xs"
+              leftSection={<IconCrop size={14} />}
+              onClick={() => setCropping(true)}
+            >
+              Recortar
+            </Button>
+          )}
+          {item && (
+            <Button
               variant="subtle"
               color="red"
               size="xs"
@@ -209,6 +234,20 @@ export function MediaField({ label, value, onChange, media, onUploaded, error, d
           )}
         </Stack>
       </Group>
+      {children}
+      {/* Montado só quando aberto: cada recorte começa do zero. */}
+      {item && cropping && (
+        <CropModal
+          opened
+          item={item}
+          aspect={cropAspect}
+          onClose={() => setCropping(false)}
+          onCropped={(m) => {
+            onUploaded?.(m);
+            onChange(m.id);
+          }}
+        />
+      )}
       <MediaPickerModal
         opened={open}
         onClose={() => setOpen(false)}

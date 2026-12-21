@@ -232,6 +232,7 @@ export function ProjectForm({ item, set, errors, media, onUploaded }) {
         maxLength={4000}
       />
       <MediaField
+        cropAspect="16/9"
         label="Imagem"
         value={item.image}
         media={media}

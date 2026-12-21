@@ -18,10 +18,12 @@
       "en": "Portugal"
     },
     "photo": null,
+    "photoShape": "auto",
     "about": {
       "pt": "Texto de exemplo. Edita-o no **painel de administração** em `/admin`.\n\nGosto de sistemas simples, bem documentados e seguros por omissão. Trabalho com Linux, redes, contentores e automação, e acompanho de perto a área da cibersegurança.\n\n- Infraestrutura como código\n- Observabilidade e resposta a incidentes\n- Boas práticas de segurança",
       "en": "Sample text. Edit it in the **admin panel** at `/admin`.\n\nI like systems that are simple, well documented and secure by default. I work with Linux, networking, containers and automation, and I follow the cybersecurity field closely.\n\n- Infrastructure as code\n- Observability and incident response\n- Security best practices"
-    }
+    },
+    "aboutAlign": "justify"
   },
   "published": {
     "name": "Gonçalo Amaral",
@@ -38,9 +40,11 @@
       "en": "Portugal"
     },
     "photo": null,
+    "photoShape": "auto",
     "about": {
       "pt": "Texto de exemplo. Edita-o no **painel de administração** em `/admin`.\n\nGosto de sistemas simples, bem documentados e seguros por omissão. Trabalho com Linux, redes, contentores e automação, e acompanho de perto a área da cibersegurança.\n\n- Infraestrutura como código\n- Observabilidade e resposta a incidentes\n- Boas práticas de segurança",
       "en": "Sample text. Edit it in the **admin panel** at `/admin`.\n\nI like systems that are simple, well documented and secure by default. I work with Linux, networking, containers and automation, and I follow the cybersecurity field closely.\n\n- Infrastructure as code\n- Observability and incident response\n- Security best practices"
-    }
+    },
+    "aboutAlign": "justify"
   }
 }

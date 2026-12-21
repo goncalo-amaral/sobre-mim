@@ -856,3 +856,43 @@
 .site[data-anim='off'] :is(.term, .tile) {
   animation: none;
 }
+
+/* ----------------------------------------------------------------------------------------------
+ * Forma da foto escolhida no Perfil (data-photo). 'auto' não tem regras: fica a do design.
+ * O :is() dá a especificidade precisa para ganhar também à foto do mosaico (Bento).
+ * ---------------------------------------------------------------------------------------------- */
+.site:not([data-photo='auto']) :is(.hero, .tile--photo) .hero__photo {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.site[data-photo='circle'] :is(.hero, .tile--photo) .hero__photo {
+  border-radius: 50%;
+}
+
+.site[data-photo='rounded'] :is(.hero, .tile--photo) .hero__photo {
+  border-radius: 14%;
+}
+
+.site[data-photo='square'] :is(.hero, .tile--photo) .hero__photo {
+  border-radius: 0;
+}
+
+.site[data-photo='portrait'] :is(.hero, .tile--photo) .hero__photo {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--sm-radius);
+}
+
+/* Bento com uma forma escolhida: a foto deixa de encher o bloco e fica centrada nele. */
+.site[data-design='bento']:not([data-photo='auto']) .tile--photo {
+  display: grid;
+  place-items: center;
+  padding: var(--sm-space-4);
+}
+
+.site[data-design='bento']:not([data-photo='auto']) .tile--photo .hero__photo {
+  position: static;
+  width: min(100%, 220px);
+  max-height: 100%;
+  object-fit: cover;
+}

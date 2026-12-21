@@ -87,6 +87,30 @@ export async function processImage(buffer, originalName, mediaDir) {
   };
 }
 
+/**
+ * Recorte de uma imagem da biblioteca: parte da maior versão guardada (o original não é guardado) e gera
+ * uma imagem nova, com id novo (as imagens são servidas como imutáveis, por isso não se reescrevem).
+ * @param {any} item imagem de origem
+ * @param {{ x: number, y: number, width: number, height: number }} crop frações (0–1)
+ * @param {string} mediaDir
+ */
+export async function cropImage(item, crop, mediaDir) {
+  const src = path.join(mediaDir, variantName(item.id, Math.max(...item.widths)));
+  const meta = await sharp(src).metadata();
+  const left = Math.min(meta.width - 1, Math.round(crop.x * meta.width));
+  const top = Math.min(meta.height - 1, Math.round(crop.y * meta.height));
+  const width = Math.min(meta.width - left, Math.round(crop.width * meta.width));
+  const height = Math.min(meta.height - top, Math.round(crop.height * meta.height));
+  if (width < 16 || height < 16) throw new HttpError(400, 'Recorte demasiado pequeno');
+  const buffer = await sharp(src)
+    .extract({ left, top, width, height })
+    .webp({ lossless: true })
+    .toBuffer();
+  const name = `${item.originalName.replace(/\.[a-z0-9]+$/i, '')} - recorte`.slice(0, 200);
+  const out = await processImage(buffer, name, mediaDir);
+  return { ...out, alt: { ...item.alt } };
+}
+
 /** Apaga todas as variantes de uma imagem. */
 export async function deleteImageFiles(item, mediaDir) {
   await Promise.all(

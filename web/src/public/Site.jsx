@@ -77,6 +77,7 @@ export function Site({ model, lang, preview = false }) {
       data-design={design.layout}
       data-nav={TOP_NAV.has(design.layout) ? 'top' : 'side'}
       data-anim={design.animations ? 'on' : 'off'}
+      data-photo={model.profile.photoShape ?? 'auto'}
     >
       <a className="skip-link" href="#conteudo">
         {t.skip}

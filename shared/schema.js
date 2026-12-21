@@ -51,6 +51,17 @@ export const DESIGNS = /** @type {const} */ ([
   'editorial',
 ]);
 
+/** Forma da foto do topo: 'auto' segue o design; as outras sobrepõem-se a ele. */
+export const PHOTO_SHAPES = /** @type {const} */ ([
+  'auto',
+  'circle',
+  'rounded',
+  'square',
+  'portrait',
+]);
+/** Alinhamento do texto "Sobre mim". */
+export const TEXT_ALIGNS = /** @type {const} */ (['justify', 'left']);
+
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const MEDIA_ID_RE = /^[a-f0-9]{16}$/;
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -106,7 +117,10 @@ export const ProfileSchema = z
     tagline: localized(240),
     location: localized(80),
     photo: mediaId,
+    /** Campos acrescentados depois (em falta = forma do design e texto justificado). */
+    photoShape: z.enum(PHOTO_SHAPES).default('auto'),
     about: localized(8000),
+    aboutAlign: z.enum(TEXT_ALIGNS).default('justify'),
   })
   .strict();
 
@@ -360,6 +374,13 @@ export const MediaFileSchema = z
   .strict();
 
 export const MediaUpdateSchema = z.object({ alt: localized(200) }).strict();
+
+/** Recorte de uma imagem, em frações da largura/altura (0–1): cria uma imagem nova. */
+const fraction = z.number().min(0).max(1);
+export const MediaCropSchema = z
+  .object({ x: fraction, y: fraction, width: fraction.positive(), height: fraction.positive() })
+  .strict()
+  .refine((c) => c.x + c.width <= 1.001 && c.y + c.height <= 1.001, 'Recorte fora da imagem');
 
 /**
  * Disponibilidade do site público (data/site-status.json). Fica fora do conteúdo (sem rascunho/publicar,

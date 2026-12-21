@@ -183,7 +183,9 @@ export async function renderCvPdf(model, lang, file, mediaDir, appOrigin) {
     const title = t.sections[id];
     if (id === 'about' && model.profile.about[lang]) {
       heading(title);
-      body(markdownToText(model.profile.about[lang]));
+      body(markdownToText(model.profile.about[lang]), {
+        align: model.profile.aboutAlign === 'left' ? 'left' : 'justify',
+      });
     }
     if (id === 'experience' && model.experience.length) {
       heading(title);
