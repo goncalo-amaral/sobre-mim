@@ -1,5 +1,5 @@
 /**
- * App Express — uma só origem: páginas públicas pré-renderizadas, API, back-office e media.
+ * App Express — uma só origem: páginas públicas pré-renderizadas, API, painel de administração e media.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ import { OG_RE } from './services/og.js';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 /**
- * Com o site desligado, só isto continua acessível a todos: o back-office, a API (menos o contacto), o
+ * Com o site desligado, só isto continua acessível a todos: o painel de administração, a API (menos o contacto), o
  * build do frontend (/assets) e os ícones/CSS da raiz. Tudo o resto responde 503 — lista de permitidos,
  * para uma rota pública nova não ficar exposta por esquecimento.
  */
@@ -24,8 +24,8 @@ const OFFLINE_ALLOWED =
   /^\/(?:admin(?:\/.*)?|assets\/.*|api\/(?!public\/contact(?:\/|$)).*|favicon\.(?:ico|svg)|apple-touch-icon\.png|icon-\d+\.png|404\.css|accent-[a-f0-9]{12}\.css)$/;
 
 /**
- * Imagens e PDF do CV pedidos pelas páginas do back-office (pré-visualização, Imagens, Configurações).
- * Não é um controlo de acesso forte (os cabeçalhos podem ser forjados): é para o back-office continuar
+ * Imagens e PDF do CV pedidos pelas páginas do painel de administração (pré-visualização, Imagens, Configurações).
+ * Não é um controlo de acesso forte (os cabeçalhos podem ser forjados): é para o painel de administração continuar
  * a funcionar sem expor os ficheiros a quem visita o site ou segue um link direto.
  */
 function fromAdmin(req) {
@@ -268,7 +268,7 @@ export function createApp({
     );
   }
 
-  // Back-office (SPA). O Keycloak só é carregado aqui.
+  // Painel de administração (SPA). O Keycloak só é carregado aqui.
   app.get(['/admin', '/admin/{*splat}'], (req, res, next) => {
     if (!fs.existsSync(adminHtml)) return next();
     let html = fs.readFileSync(adminHtml, 'utf8');

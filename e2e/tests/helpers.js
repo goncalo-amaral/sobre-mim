@@ -11,7 +11,7 @@ export async function login(page, user = USER) {
   await page.locator('#kc-login').click();
 }
 
-/** Abre o back-office e espera que os dados estejam carregados. */
+/** Abre o painel de administração e espera que os dados estejam carregados. */
 export async function openAdmin(page, path = '/admin/') {
   await page.goto(path);
   await expect(page.getByTestId('admin-ready')).toBeVisible();

@@ -459,7 +459,7 @@ describe('contacto', () => {
     ...over,
   });
 
-  it('guarda a mensagem para o back-office', async () => {
+  it('guarda a mensagem para o painel de administração', async () => {
     const res = await request(env.app).post('/api/public/contact').send(valid());
     expect(res.status).toBe(202);
     const list = await request(env.app)
@@ -558,7 +558,7 @@ describe('páginas públicas e cabeçalhos', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('CSP do back-office permite falar com o Keycloak', async () => {
+  it('CSP do painel de administração permite falar com o Keycloak', async () => {
     const res = await request(env.app).get('/admin');
     const csp = res.headers['content-security-policy'];
     expect(csp).toContain('connect-src');
@@ -651,7 +651,7 @@ describe('site desligado', () => {
     }
   });
 
-  it('o back-office, a API e o health continuam; media do back-office passa', async () => {
+  it('o painel de administração, a API e o health continuam; media do painel de administração passa', async () => {
     await setOnline(false, 0);
     expect((await request(env.app).get('/api/health')).status).toBe(200);
     expect((await request(env.app).get('/api/public/config')).status).toBe(200);

@@ -1,5 +1,5 @@
 /**
- * Registo de auditoria das alterações feitas no back-office: data/audit/audit.log (JSON por linha),
+ * Registo de auditoria das alterações feitas no painel de administração: data/audit/audit.log (JSON por linha),
  * com rotação ao passar de 1 MB (audit.log.1 … audit.log.5). Entra no backup da infra.
  */
 import fs from 'node:fs/promises';

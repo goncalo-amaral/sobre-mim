@@ -1,5 +1,5 @@
 /**
- * Login do back-office com o Keycloak (client público, Authorization Code + PKCE S256).
+ * Login do painel de administração com o Keycloak (client público, Authorization Code + PKCE S256).
  * Os tokens ficam só em memória; sem iframes (sem silent-check-sso nem check-login-iframe).
  */
 import Keycloak from 'keycloak-js';
@@ -32,7 +32,7 @@ export async function getToken() {
 }
 
 /**
- * Sem o papel exigido, o back-office mostra logo "Sem acesso" sem chamar a API (o servidor valida
+ * Sem o papel exigido, o painel de administração mostra logo "Sem acesso" sem chamar a API (o servidor valida
  * na mesma; assim não se geram 403 em série no log do proxy, que o fail2ban conta).
  */
 export const hasRequiredRole = () =>

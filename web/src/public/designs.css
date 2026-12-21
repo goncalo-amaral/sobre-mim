@@ -1,5 +1,5 @@
 /*
- * Designs do site público, escolhidos no back-office (Configurações → Aspeto do site).
+ * Designs do site público, escolhidos no painel de administração (Configurações → Aspeto do site).
  * O design "classic" é o site.css sem nada daqui. Cada design muda os tokens (cores, raios) e acrescenta
  * regras dentro de .site[data-design='…']. Os tokens vão no :root (com :has) para o fundo da página
  * também mudar. Contrastes: texto e texto secundário ≥ 4,5:1 sobre o fundo e as superfícies.
@@ -852,7 +852,7 @@
   }
 }
 
-/* Animações desligadas no back-office: nada de entradas no topo. */
+/* Animações desligadas no painel de administração: nada de entradas no topo. */
 .site[data-anim='off'] :is(.term, .tile) {
   animation: none;
 }

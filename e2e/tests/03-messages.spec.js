@@ -7,7 +7,7 @@ test('mensagens do formulário: por ler, ler, apagar', async ({ page, request })
     data: {
       name: 'Pessoa Teste',
       email: 'pessoa@example.test',
-      message: 'Mensagem enviada pelo teste E2E do back-office.',
+      message: 'Mensagem enviada pelo teste E2E do painel de administração.',
       lang: 'en',
       website: '',
       t: Date.now() - 5000,

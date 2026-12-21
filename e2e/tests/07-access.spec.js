@@ -15,7 +15,7 @@ test('utilizador sem o papel sobre-mim não acede aos dados', async ({ page }) =
   await expect(page.locator('#username')).toBeVisible();
 });
 
-test('API do back-office sem token → 401', async ({ request }) => {
+test('API do painel de administração sem token → 401', async ({ request }) => {
   expect((await request.get('/api/admin/content')).status()).toBe(401);
   expect((await request.put('/api/admin/content/profile', { data: {} })).status()).toBe(401);
 });

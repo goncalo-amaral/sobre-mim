@@ -1,12 +1,12 @@
 # CLAUDE.md — Sobre mim (site pessoal / CV)
 
-Site público "Sobre mim" e CV, com back-office em `/admin` só para o dono. Sem base de dados: os dados e as imagens
-ficam em `data/` (JSON + media). Login do back-office com o Keycloak da VPS.
+Site público "Sobre mim" e CV, com painel de administração em `/admin` só para o dono. Sem base de dados: os dados e as imagens
+ficam em `data/` (JSON + media). Login do painel de administração com o Keycloak da VPS.
 Produção: `https://goncaloamaral.pt` (o `www.` redireciona para aqui). Idioma do projeto: PT-PT (o site é PT/EN).
 
 ## A app
 
-- `web/` (React + Vite: site público pré-renderizado + back-office Mantine), `api/` (Express), `shared/` (schemas `zod`,
+- `web/` (React + Vite: site público pré-renderizado + painel de administração Mantine), `api/` (Express), `shared/` (schemas `zod`,
   markdown, i18n, tokens), `keycloak-theme/sobre-mim/login/` (tema FreeMarker), `e2e/` (Playwright + Lighthouse).
   Detalhes, testes e deploy: `README.md`.
 - Conteúdo com `draft`/`published` por ficheiro; publicar gera o HTML (SSR), os PDF e a imagem OG em `data/generated/`.

@@ -1,8 +1,8 @@
 /* Cópia gerada de shared/tokens.css por `npm run build:theme` — não editar aqui. */
 /*
- * Tokens de design partilhados pelo site, pelo back-office e pelo tema de login do Keycloak.
+ * Tokens de design partilhados pelo site, pelo painel de administração e pelo tema de login do Keycloak.
  * Claro/escuro com light-dark(): segue o sistema; data-theme="light|dark" no <html> força um deles.
- * As cores de destaque (--sm-accent-light/-dark) podem ser trocadas no back-office.
+ * As cores de destaque (--sm-accent-light/-dark) podem ser trocadas no painel de administração.
  */
 :root {
   color-scheme: light dark;

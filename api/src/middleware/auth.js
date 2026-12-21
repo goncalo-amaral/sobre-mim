@@ -1,5 +1,5 @@
 /**
- * Validação do access token (JWT) do Keycloak em toda a API do back-office:
+ * Validação do access token (JWT) do Keycloak em toda a API do painel de administração:
  * assinatura (JWKS pela rede interna), issuer público, azp/aud = client, expiração,
  * papel de realm e, opcionalmente, o sub do utilizador (ALLOWED_SUB).
  */
@@ -39,10 +39,10 @@ export function createAuth(oidc, keySet) {
 
     const roles = payload.realm_access?.roles ?? [];
     if (oidc.requiredRole && !roles.includes(oidc.requiredRole)) {
-      return res.status(403).json({ error: 'Sem acesso ao back-office' });
+      return res.status(403).json({ error: 'Sem acesso ao painel de administração' });
     }
     if (oidc.allowedSub.length && !oidc.allowedSub.includes(payload.sub)) {
-      return res.status(403).json({ error: 'Sem acesso ao back-office' });
+      return res.status(403).json({ error: 'Sem acesso ao painel de administração' });
     }
 
     req.user = { sub: payload.sub, username: payload.preferred_username, name: payload.name };

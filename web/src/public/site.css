@@ -1,7 +1,7 @@
 /*
  * Site público. Mobile first; breakpoints: 600px (telemóvel grande/tablet), 900px (tablet),
  * 1100px (portátil: navegação lateral), 1500px (ecrãs grandes).
- * Tudo dentro de .site para não colidir com o Mantine na pré-visualização do back-office.
+ * Tudo dentro de .site para não colidir com o Mantine na pré-visualização do painel de administração.
  */
 *,
 *::before,

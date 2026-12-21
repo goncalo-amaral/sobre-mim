@@ -1,6 +1,6 @@
 /**
  * Capturas de ecrã para rever antes de cada deploy: site público (PT/EN, telemóvel/computador,
- * claro/escuro), back-office e páginas de login do tema. Ficam em e2e/screenshots/.
+ * claro/escuro), painel de administração e páginas de login do tema. Ficam em e2e/screenshots/.
  */
 import { expect, test } from '@playwright/test';
 import { login, openAdmin, publish, saveDraft } from './helpers.js';
@@ -69,7 +69,7 @@ const ADMIN_PAGES = [
 
 for (const [size, opts] of Object.entries(SIZES)) {
   for (const scheme of SCHEMES) {
-    test(`back-office ${size} ${scheme}`, async ({ browser }) => {
+    test(`painel de administração ${size} ${scheme}`, async ({ browser }) => {
       const ctx = await browser.newContext({
         ...opts,
         colorScheme: scheme,
@@ -132,7 +132,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
   }
 }
 
-/** Cada design do site (escolhido no back-office), com um logótipo na primeira experiência. */
+/** Cada design do site (escolhido no painel de administração), com um logótipo na primeira experiência. */
 const DESIGNS = ['professional', 'tech', 'bento', 'editorial', 'classic'];
 
 test('designs do site', async ({ browser }) => {

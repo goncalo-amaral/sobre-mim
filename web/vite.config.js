@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Dois builds: o do browser (site público + back-office, em dist/client) e o SSR do site público
+// Dois builds: o do browser (site público + painel de administração, em dist/client) e o SSR do site público
 // (dist/server/entry-server.js), usado pela API para gerar o HTML a cada publicação.
 export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],

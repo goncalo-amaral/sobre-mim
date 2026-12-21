@@ -1,5 +1,5 @@
 /**
- * Estado do conteúdo no back-office: rascunhos, versões, o que falta publicar e a biblioteca de media.
+ * Estado do conteúdo no painel de administração: rascunhos, versões, o que falta publicar e a biblioteca de media.
  * Cada página edita uma cópia local e grava o domínio com a versão (409 se mudou entretanto).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';

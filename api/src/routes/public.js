@@ -1,4 +1,4 @@
-/** API pública: configuração do login do back-office e formulário de contacto. */
+/** API pública: configuração do login do painel de administração e formulário de contacto. */
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { ContactInputSchema, validate } from '@sm/shared/schema.js';

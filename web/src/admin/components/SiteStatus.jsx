@@ -1,6 +1,6 @@
 /**
  * Disponibilidade do site público: ligar/desligar com efeito imediato (sem rascunho nem Publicar).
- * Desligado, o site responde 503 "temporariamente indisponível"; o back-office continua a funcionar.
+ * Desligado, o site responde 503 "temporariamente indisponível"; o painel de administração continua a funcionar.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,7 +24,7 @@ import { api } from '../api.js';
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }) : null;
 
-/** Aviso no topo de todas as páginas do back-office enquanto o site estiver desligado. */
+/** Aviso no topo de todas as páginas do painel de administração enquanto o site estiver desligado. */
 export function OfflineBanner() {
   const { state } = useContent();
   const st = state?.siteStatus;
@@ -105,7 +105,9 @@ export function SiteStatusCard() {
               As páginas, as imagens, o CV e o sitemap respondem «Site temporariamente indisponível»
               (503) e o formulário de contacto não aceita mensagens.
             </List.Item>
-            <List.Item>O back-office e a pré-visualização continuam a funcionar.</List.Item>
+            <List.Item>
+              O painel de administração e a pré-visualização continuam a funcionar.
+            </List.Item>
             <List.Item>
               Imagens e PDF já abertos podem ficar até 4 h na cache dos browsers e da Cloudflare.
             </List.Item>

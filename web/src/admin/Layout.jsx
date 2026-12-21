@@ -180,7 +180,7 @@ export function Layout() {
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="md" size="sm" aria-label="Menu" />
             <Title order={1} size="h4" visibleFrom="xs">
-              Back-office
+              Painel de administração
             </Title>
           </Group>
           <Group gap="xs" wrap="nowrap">
@@ -246,7 +246,7 @@ export function Layout() {
 
       <AppShell.Navbar p="xs">
         <AppShell.Section grow component={ScrollArea}>
-          <nav aria-label="Back-office">
+          <nav aria-label="Painel de administração">
             {LINKS.map(({ to, label, icon: Icon, end, domain }) => (
               <NavLink
                 key={to}

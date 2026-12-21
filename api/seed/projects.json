@@ -13,8 +13,8 @@
           "en": "This website"
         },
         "description": {
-          "pt": "Site pessoal com back-office próprio, sem base de dados, em Docker.",
-          "en": "Personal website with its own back office, no database, running in Docker."
+          "pt": "Site pessoal com painel de administração próprio, sem base de dados, em Docker.",
+          "en": "Personal website with its own admin panel, no database, running in Docker."
         },
         "image": null,
         "technologies": ["React", "Express", "Docker"],
@@ -40,8 +40,8 @@
           "en": "This website"
         },
         "description": {
-          "pt": "Site pessoal com back-office próprio, sem base de dados, em Docker.",
-          "en": "Personal website with its own back office, no database, running in Docker."
+          "pt": "Site pessoal com painel de administração próprio, sem base de dados, em Docker.",
+          "en": "Personal website with its own admin panel, no database, running in Docker."
         },
         "image": null,
         "technologies": ["React", "Express", "Docker"],

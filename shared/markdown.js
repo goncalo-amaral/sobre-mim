@@ -1,5 +1,5 @@
 /**
- * Markdown → HTML seguro, igual no servidor (pré-renderização) e no back-office (pré-visualização).
+ * Markdown → HTML seguro, igual no servidor (pré-renderização) e no painel de administração (pré-visualização).
  * O HTML em bruto está desligado (`html: false`): tudo o que não for markdown é escapado.
  * Links só http(s) e mailto; os externos abrem com rel="noopener noreferrer".
  */

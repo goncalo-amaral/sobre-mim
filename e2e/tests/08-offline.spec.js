@@ -23,7 +23,7 @@ test('desligar e voltar a ligar o site público', async ({ page, browser }) => {
     await expect(v.getByRole('heading', { name: 'Site temporarily unavailable' })).toBeVisible();
     await visitor.close();
 
-    // A pré-visualização do back-office continua a funcionar.
+    // A pré-visualização do painel de administração continua a funcionar.
     await page.goto('/admin/preview/pt');
     await expect(page.locator('.hero__name')).toBeVisible();
   } finally {

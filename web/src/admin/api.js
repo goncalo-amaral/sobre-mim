@@ -1,4 +1,4 @@
-/** Cliente da API do back-office (com o token do Keycloak em cada pedido). */
+/** Cliente da API do painel de administração (com o token do Keycloak em cada pedido). */
 import { getToken } from './auth.js';
 
 export class ApiError extends Error {

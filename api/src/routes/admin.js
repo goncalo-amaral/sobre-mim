@@ -1,4 +1,4 @@
-/** API do back-office: tudo exige o token do Keycloak com o papel sobre-mim (ver middleware/auth.js). */
+/** API do painel de administração: tudo exige o token do Keycloak com o papel sobre-mim (ver middleware/auth.js). */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -172,7 +172,7 @@ export function adminRoutes({ store, site, audit, backup, cv, status, requireAut
     }
   }
 
-  /** Guarda o PDF e devolve o nome; o back-office põe-no nas configurações (rascunho). */
+  /** Guarda o PDF e devolve o nome; o painel de administração põe-no nas configurações (rascunho). */
   router.post('/cv/:lang', uploadPdf, async (req, res) => {
     const { lang } = req.params;
     if (!LANGS.includes(lang)) throw notFound();

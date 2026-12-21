@@ -1,6 +1,6 @@
 /**
  * Cabeçalhos de segurança (Helmet). O HSTS é posto pelo NPM da VPS: a app nunca o envia.
- * Duas CSP: a do site público (não fala com o Keycloak, sem estilos inline) e a do back-office.
+ * Duas CSP: a do site público (não fala com o Keycloak, sem estilos inline) e a do painel de administração.
  */
 import helmet from 'helmet';
 

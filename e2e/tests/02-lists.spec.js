@@ -51,7 +51,7 @@ test('mudar de lista pelo menu (a página nova não usa os itens da anterior)', 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await openAdmin(page, '/admin/experiencia');
-  const nav = page.getByRole('navigation', { name: 'Back-office' });
+  const nav = page.getByRole('navigation', { name: 'Painel de administração' });
   const lists = [
     ['Formação', 'Formação académica'],
     ['Certificações', 'Certificações'],

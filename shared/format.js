@@ -1,4 +1,4 @@
-/** Formatação de datas e períodos (AAAA-MM) igual no site, no back-office e no PDF. */
+/** Formatação de datas e períodos (AAAA-MM) igual no site, no painel de administração e no PDF. */
 const MONTHS = {
   pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],

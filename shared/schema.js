@@ -1,5 +1,5 @@
 /**
- * Schemas zod partilhados pelo back-office (validação no browser) e pela API (validação em todas as escritas).
+ * Schemas zod partilhados pelo painel de administração (validação no browser) e pela API (validação em todas as escritas).
  * Todos os textos visíveis no site são bilingues: { pt, en }.
  */
 import { z } from 'zod';
@@ -31,7 +31,7 @@ export const CONTENT_DOMAINS = /** @type {const} */ ([
 ]);
 
 /**
- * Designs do site público (escolhidos no back-office). 'classic' é o original e o valor por omissão:
+ * Designs do site público (escolhidos no painel de administração). 'classic' é o original e o valor por omissão:
  * os ficheiros de dados anteriores a esta opção continuam válidos (os campos novos têm default).
  */
 export const DESIGNS = /** @type {const} */ ([
@@ -214,7 +214,7 @@ export const SectionSettingSchema = z
 
 export const CvSettingSchema = z
   .object({
-    /** 'generated': PDF gerado dos dados; 'uploaded': PDF enviado no back-office. */
+    /** 'generated': PDF gerado dos dados; 'uploaded': PDF enviado no painel de administração. */
     mode: z.enum(['generated', 'uploaded']),
     file: z
       .string()

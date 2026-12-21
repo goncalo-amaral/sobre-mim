@@ -1,4 +1,4 @@
-/** Pré-visualização do rascunho com os mesmos componentes do site público (só no back-office). */
+/** Pré-visualização do rascunho com os mesmos componentes do site público (só no painel de administração). */
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Center, Loader } from '@mantine/core';
@@ -15,7 +15,7 @@ export function PreviewPage() {
   const lang = param === 'en' ? 'en' : 'pt';
   const { state } = useContent();
   useEffect(() => {
-    document.title = `Pré-visualização (${lang.toUpperCase()}) · Back-office`;
+    document.title = `Pré-visualização (${lang.toUpperCase()}) · Painel de administração`;
     document.documentElement.lang = UI[lang].htmlLang;
     return () => {
       document.documentElement.lang = 'pt-PT';
@@ -35,7 +35,7 @@ export function PreviewPage() {
       <div className="preview-banner" role="status">
         <span>Pré-visualização do rascunho ({lang.toUpperCase()}) — não é o site publicado.</span>
         <Link to={`/preview/${other}`}>Ver em {other === 'en' ? 'inglês' : 'português'}</Link>
-        <Link to="/">Voltar ao back-office</Link>
+        <Link to="/">Voltar ao painel de administração</Link>
       </div>
       <style>{`:root{--sm-accent-light:${state.draft.settings.accent.light};--sm-accent-dark:${state.draft.settings.accent.dark}}`}</style>
       <div data-testid="preview">

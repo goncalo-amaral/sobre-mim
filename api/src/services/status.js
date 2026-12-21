@@ -1,7 +1,7 @@
 /**
  * Disponibilidade do site público: com o site desligado, as páginas, os media, o CV, a imagem OG, o
  * sitemap, o robots e o formulário respondem 503 (temporário; nunca 403/404, que o fail2ban conta).
- * O back-office, a API do back-office e o /api/health continuam a funcionar.
+ * O painel de administração, a API do painel de administração e o /api/health continuam a funcionar.
  */
 import path from 'node:path';
 import { SiteStatusSchema, SiteStatusUpdateSchema, validate } from '@sm/shared/schema.js';

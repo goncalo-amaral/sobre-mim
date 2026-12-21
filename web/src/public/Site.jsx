@@ -1,6 +1,6 @@
 /**
  * Site público. O mesmo componente é renderizado no servidor (ao publicar; sem hidratação no
- * browser) e usado na pré-visualização do back-office (com o rascunho). O design escolhido no back-office
+ * browser) e usado na pré-visualização do painel de administração (com o rascunho). O design escolhido no painel de administração
  * (data-design) muda o CSS e, no topo, a estrutura do hero.
  * Sem atributos style: a CSP do site não permite estilos inline.
  */

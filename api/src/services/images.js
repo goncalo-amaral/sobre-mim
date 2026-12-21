@@ -1,5 +1,5 @@
 /**
- * Imagens enviadas no back-office: tipo verificado pelos magic bytes (não pela extensão),
+ * Imagens enviadas no painel de administração: tipo verificado pelos magic bytes (não pela extensão),
  * EXIF removido (o sharp não copia metadados), orientação aplicada e versões WebP em várias larguras.
  * Cada imagem tem um id novo gerado no servidor: um ficheiro alterado nunca reutiliza um nome
  * (a Cloudflare guarda as imagens 4 h no browser).

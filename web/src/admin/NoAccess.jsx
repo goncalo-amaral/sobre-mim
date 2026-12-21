@@ -1,4 +1,4 @@
-/** Ecrã para quem tem sessão no Keycloak mas não tem o papel do back-office. */
+/** Ecrã para quem tem sessão no Keycloak mas não tem o papel do painel de administração. */
 import { Anchor, Button, Center, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { IconLock } from '@tabler/icons-react';
 import { switchAccount, userInfo } from './auth.js';

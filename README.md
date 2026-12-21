@@ -1,11 +1,11 @@
 # Sobre mim
 
-Site pessoal e CV em <https://goncaloamaral.pt> (PT em `/`, EN em `/en/`), com back-office em `/admin`, só para mim.
+Site pessoal e CV em <https://goncaloamaral.pt> (PT em `/`, EN em `/en/`), com painel de administração em `/admin`, só para mim.
 Não há base de dados: os dados e as imagens ficam em `data/` (JSON + media). Login pelo Keycloak partilhado da VPS.
 
 - `web/`: React + Vite. O site público (`index.html`, `src/public/`) é HTML gerado no servidor com React (sem
   hidratação nem `keycloak-js`): no browser só corre `src/public/enhance.js` (~1,5 KB: tema, menu, scroll spy, animações ao scroll, formulário).
-  As páginas regeneram-se ao publicar, no arranque e na primeira visita de cada mês novo ("Presente", rodapé). O back-office (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
+  As páginas regeneram-se ao publicar, no arranque e na primeira visita de cada mês novo ("Presente", rodapé). O painel de administração (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
 - `api/`: Node 24 + Express. Guarda os JSON (escrita atómica, lock, histórico) e valida o JWT com `jose`. Gera o HTML
   público (SSR com o mesmo React), o CV em PDF (`pdfkit`), a imagem de partilha e as imagens WebP (`sharp`).
 - `shared/`: schemas `zod` (validação no browser e na API), markdown seguro, textos PT/EN e tokens de design (`tokens.css`).
@@ -18,11 +18,11 @@ Não há Node.js no servidor: tudo corre em containers.
 ## Como funciona
 
 - **Rascunho e publicado.** Cada ficheiro de conteúdo (`profile`, `experience`, `education`, `certifications`, `skills`,
-  `projects`, `languages`, `settings`) tem `draft` e `published`. O back-office edita o rascunho. **Publicar** copia
+  `projects`, `languages`, `settings`) tem `draft` e `published`. O painel de administração edita o rascunho. **Publicar** copia
   os rascunhos para o publicado e gera outra vez o HTML de `/` e `/en/`, os PDF e a imagem Open Graph, em `data/generated/`.
   No arranque, se o build (deploy) ou os dados mudaram, as páginas são geradas outra vez.
 - **Concorrência.** Cada gravação envia a `version` do ficheiro. Se outro separador gravou entretanto, a resposta é `409`
-  e o back-office recarrega os dados.
+  e o painel de administração recarrega os dados.
 - **Histórico.** Antes de cada escrita, a versão anterior vai para `data/history/<ficheiro>/` (ficam as últimas 30).
   Em *Histórico* pode-se repor uma versão no rascunho. O mesmo ecrã mostra o registo de auditoria
   (`data/audit/audit.log`, roda a 1 MB e guarda 5 ficheiros).
@@ -45,13 +45,13 @@ Não há Node.js no servidor: tudo corre em containers.
   quadrado branco ao lado do nome. Os campos `design` e `logo` têm valor por omissão: os ficheiros de `data/`
   anteriores continuam válidos e passam a tê-los na próxima gravação.
 - **Desligar o site.** Em *Configurações → Disponibilidade do site* (efeito imediato, sem Publicar; fica no registo de
-  auditoria). Desligado, tudo o que não é back-office responde **503** com `Retry-After: 3600`, `no-store` e `noindex`
+  auditoria). Desligado, tudo o que não é painel de administração responde **503** com `Retry-After: 3600`, `no-store` e `noindex`
   ("Site temporariamente indisponível"): páginas, `/media`, `/cv`, imagem OG, sitemap, robots e o `POST` do contacto.
-  Nunca 403/404, que o fail2ban conta. Continuam o `/admin`, a API do back-office, `/api/health` e os ficheiros do build.
+  Nunca 403/404, que o fail2ban conta. Continuam o `/admin`, a API do painel de administração, `/api/health` e os ficheiros do build.
   As imagens e os PDF passam quando pedidos por páginas do `/admin` (`Sec-Fetch-Site` + `Referer`), para a
   pré-visualização funcionar. Os ficheiros já em cache nos browsers ou na Cloudflare podem durar até 4 h. O estado
   fica em `data/site-status.json` (sem ficheiro = ligado; fora do `.zip` de backup).
-- **Segurança.** CSP sem `unsafe-inline` nos scripts. A CSP do site público não fala com o Keycloak; a do back-office
+- **Segurança.** CSP sem `unsafe-inline` nos scripts. A CSP do site público não fala com o Keycloak; a do painel de administração
   tem `connect-src` para `https://auth.goncaloamaral.pt`. Tem ainda `frame-ancestors 'none'`, `nosniff`,
   `Referrer-Policy` e `Permissions-Policy`. O HSTS é posto pelo NPM, não pela app. Não há CORS (uma só origem) e
   `trust proxy` é 1.
@@ -70,7 +70,7 @@ scripts/test-e2e.sh --project=public-webkit-mobile     # só um projeto do Playw
 scripts/test-e2e.sh lighthouse                         # só o Lighthouse
 ```
 
-- Capturas de ecrã: `e2e/screenshots/` (site PT/EN, telemóvel/computador, claro/escuro; back-office; login).
+- Capturas de ecrã: `e2e/screenshots/` (site PT/EN, telemóvel/computador, claro/escuro; painel de administração; login).
 - Relatórios do Lighthouse: `e2e/lighthouse/*.html` (mediana de 5 corridas, depois de uma de aquecimento). Usa
   throttling real (`devtools`, CPU 4×): o simulado conta como bloqueio ~1 s de trabalho interno do Chrome que, neste
   servidor partilhado, não é da página (`LH_THROTTLING=simulate scripts/test-e2e.sh lighthouse` para comparar). Depois
@@ -151,7 +151,7 @@ docker run --rm -u 1000:1000 -v "$PWD":/app -w /app node:24.24.0-alpine3.25 npm 
 
 - `data/` entra no backup noturno da infra (restic às 04:00, todo o `/opt`). Tem os JSON, `media/`, `generated/`
   (regenerável), `history/` e `audit/`.
-- **Exportar/importar** (*Backup* no back-office): um `.zip` com todos os JSON e as imagens, descarregado e nunca
+- **Exportar/importar** (*Backup* no painel de administração): um `.zip` com todos os JSON e as imagens, descarregado e nunca
   guardado em `data/`. A importação valida tudo antes (nomes, tamanhos, schemas, imagens e referências), guarda o
   estado atual em `data/history/pre-import/` (os últimos 3) e só depois substitui os dados. Máximo de 90 MB (a
   Cloudflare corta a 100 MB).
