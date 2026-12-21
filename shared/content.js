@@ -2,7 +2,7 @@
  * Modelo do site público a partir do conteúdo (publicado ou rascunho): só o que está visível,
  * secções pela ordem escolhida e imagens resolvidas. É isto que vai no HTML (hidratação) e no PDF.
  */
-import { currentMonth } from './format.js';
+import { ageOn, currentDay, currentMonth } from './format.js';
 import { siteLangs } from './schema.js';
 
 /**
@@ -21,8 +21,23 @@ export function buildSiteModel(content, mediaItems) {
 
   const sections = settings.sections.filter((s) => s.visible).map((s) => s.id);
 
+  // Dados pessoais: só o que é para mostrar. Com "idade", a data de nascimento não entra no modelo
+  // (nem no HTML nem no PDF).
+  const personal = content.profile.personal ?? {};
+  const today = currentDay();
+  const showAge = personal.birthDisplay === 'age' && Boolean(personal.birthDate);
+
   return {
-    profile: { ...content.profile, photo: image(content.profile.photo) },
+    profile: {
+      ...content.profile,
+      photo: image(content.profile.photo),
+      personal: {
+        age: showAge ? ageOn(personal.birthDate, today) : null,
+        birthDate: personal.birthDisplay === 'date' ? personal.birthDate || null : null,
+        nationality: personal.nationality ?? { pt: '' },
+        drivingLicence: personal.drivingLicence ?? { pt: '' },
+      },
+    },
     sections,
     experience: visible(content.experience.items).map(withLogo),
     education: visible(content.education.items).map(withLogo),
@@ -40,6 +55,8 @@ export function buildSiteModel(content, mediaItems) {
     langs: siteLangs(settings),
     /** Mês da geração (AAAA-MM): certificações expiradas e ano do rodapé. */
     asOf: currentMonth(),
+    /** Dia da geração, só quando a idade é mostrada (as páginas voltam a ser geradas no dia seguinte). */
+    asOfDay: showAge ? today : null,
   };
 }
 

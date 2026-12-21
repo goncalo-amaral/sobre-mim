@@ -12,7 +12,7 @@ import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 import { UI } from '@sm/shared/i18n.js';
 import { LANGS } from '@sm/shared/schema.js';
-import { formatMonth, formatPeriod } from '@sm/shared/format.js';
+import { formatDate, formatMonth, formatPeriod } from '@sm/shared/format.js';
 import { markdownToText } from '@sm/shared/markdown.js';
 import { mediaPick } from '@sm/shared/content.js';
 import { shortHash } from '../lib/ids.js';
@@ -107,6 +107,7 @@ export async function renderCvPdf(model, lang, file, mediaDir, appOrigin) {
   const contacts = [
     model.profile.location[lang],
     model.social.email,
+    model.social.phone,
     model.social.linkedin?.replace(/^https?:\/\/(www\.)?/, ''),
     model.social.github?.replace(/^https?:\/\/(www\.)?/, ''),
     (model.social.website || appOrigin).replace(/^https?:\/\//, ''),
@@ -117,6 +118,22 @@ export async function renderCvPdf(model, lang, file, mediaDir, appOrigin) {
     .fontSize(9.5)
     .fillColor(muted)
     .text(contacts.join('  ·  '), { width: headW });
+  // Dados pessoais escolhidos para mostrar (com "idade", a data de nascimento não chega aqui).
+  const p = model.profile.personal ?? {};
+  const facts = [
+    p.age != null && `${t.age}: ${p.age} ${t.years}`,
+    p.birthDate && `${t.birthDate}: ${formatDate(p.birthDate, lang)}`,
+    p.nationality?.[lang] && `${t.nationality}: ${p.nationality[lang]}`,
+    p.drivingLicence?.[lang] && `${t.drivingLicence}: ${p.drivingLicence[lang]}`,
+  ].filter(Boolean);
+  if (facts.length) {
+    doc
+      .moveDown(0.2)
+      .font('regular')
+      .fontSize(9.5)
+      .fillColor(muted)
+      .text(facts.join('  ·  '), { width: headW });
+  }
   if (model.profile.tagline[lang]) {
     doc
       .moveDown(0.5)

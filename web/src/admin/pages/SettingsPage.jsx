@@ -170,6 +170,14 @@ export function SettingsPage() {
             onChange={(ev) => set({ social: { ...s.social, email: ev.currentTarget.value } })}
           />
           <TextInput
+            label="Telefone (público)"
+            type="tel"
+            placeholder="+351 …"
+            value={s.social.phone ?? ''}
+            error={e['social.phone']}
+            onChange={(ev) => set({ social: { ...s.social, phone: ev.currentTarget.value } })}
+          />
+          <TextInput
             label="LinkedIn"
             placeholder="https://www.linkedin.com/in/…"
             value={s.social.linkedin}

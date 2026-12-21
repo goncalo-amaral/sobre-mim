@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { buildSiteModel, heroPhotoSizes, mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { UI, LANG_PATH } from '@sm/shared/i18n.js';
 import { LANGS, siteLangs } from '@sm/shared/schema.js';
-import { currentMonth } from '@sm/shared/format.js';
+import { currentDay, currentMonth } from '@sm/shared/format.js';
 import { markdownToText, withMarkdownHtml } from '@sm/shared/markdown.js';
 import { writeFileAtomic, writeJsonAtomic, readJson, exists } from '../lib/atomic.js';
 import { shortHash } from '../lib/ids.js';
@@ -122,6 +122,12 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
           }
         : {}),
       ...(model.social.email ? { email: `mailto:${model.social.email}` } : {}),
+      ...(model.social.phone ? { telephone: model.social.phone } : {}),
+      // Só com "data" escolhida: com "idade", a data não está no modelo.
+      ...(model.profile.personal?.birthDate ? { birthDate: model.profile.personal.birthDate } : {}),
+      ...(model.profile.personal?.nationality?.[lang]
+        ? { nationality: { '@type': 'Country', name: model.profile.personal.nationality[lang] } }
+        : {}),
       ...(sameAs.length ? { sameAs } : {}),
       ...(model.profile.location[lang]
         ? { address: { '@type': 'PostalAddress', addressCountry: model.profile.location[lang] } }
@@ -216,6 +222,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       contentHash: shortHash(JSON.stringify([published, store.getMedia().items])),
       generatedAt: new Date().toISOString(),
       asOf: model.asOf,
+      asOfDay: model.asOfDay,
       ...files,
     };
     await writeJsonAtomic(stateFile, state);
@@ -239,7 +246,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       !okFiles ||
       prev.buildId !== shortHash(template) ||
       prev.contentHash !== contentHash ||
-      prev.asOf !== currentMonth()
+      isStale(prev)
     ) {
       return generate();
     }
@@ -249,13 +256,18 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     return state;
   }
 
+  /** Mês novo ou, com a idade à mostra, dia novo. */
+  function isStale(st) {
+    return st.asOf !== currentMonth() || Boolean(st.asOfDay && st.asOfDay !== currentDay());
+  }
+
   /**
    * As páginas dependem do mês ("Presente", certificações expiradas, ano do rodapé): na primeira
    * visita de um mês novo, volta a gerar em segundo plano (serve a versão anterior entretanto).
    */
   let regenerating = null;
   function refreshIfStale() {
-    if (regenerating || !state || state.asOf === currentMonth()) return;
+    if (regenerating || !state || !isStale(state)) return;
     regenerating = generate()
       .catch((err) => console.error('[site] falhou a regeneração mensal:', err))
       .finally(() => {

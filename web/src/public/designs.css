@@ -887,12 +887,20 @@
 .site[data-design='bento']:not([data-photo='auto']) .tile--photo {
   display: grid;
   place-items: center;
+  /* O bloco cresce com a foto (sem proporção fixa), para a forma nunca ficar cortada. */
+  aspect-ratio: auto;
   padding: var(--sm-space-4);
 }
 
 .site[data-design='bento']:not([data-photo='auto']) .tile--photo .hero__photo {
   position: static;
-  width: min(100%, 220px);
-  max-height: 100%;
+  width: min(100%, 200px);
   object-fit: cover;
+}
+
+/* Bento: no bloco da localização, os dados pessoais ficam um por linha. */
+.site[data-design='bento'] .tile--where .hero__facts {
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: var(--sm-space-3) !important;
 }

@@ -59,6 +59,10 @@ export const PHOTO_SHAPES = /** @type {const} */ ([
   'square',
   'portrait',
 ]);
+/** Como mostrar a data de nascimento (no site e no PDF). */
+export const BIRTH_DISPLAY = /** @type {const} */ (['hidden', 'age', 'date']);
+export const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 /** Alinhamento do texto "Sobre mim". */
 export const TEXT_ALIGNS = /** @type {const} */ (['justify', 'left']);
 
@@ -110,6 +114,30 @@ const checkPeriod = (item, ctx) => {
 
 // ---------------------------------------------------------------------------- Conteúdo
 
+/** Data AAAA-MM-DD que exista no calendário (não aceita 2023-02-30) e não esteja no futuro. */
+const birthDate = z.union([
+  z.literal(''),
+  z
+    .string()
+    .regex(DATE_RE, 'Data inválida (AAAA-MM-DD)')
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00Z`);
+      if (Number.isNaN(d.getTime())) return false;
+      return d.toISOString().slice(0, 10) === v && d <= new Date() && v >= '1900-01-01';
+    }, 'Data inválida'),
+]);
+
+/** Dados pessoais opcionais (campo acrescentado depois: em falta = nada preenchido). */
+export const PersonalSchema = z
+  .object({
+    birthDate: birthDate.default(''),
+    /** 'hidden': não aparece; 'age': só a idade (a data nunca sai do servidor); 'date': a data. */
+    birthDisplay: z.enum(BIRTH_DISPLAY).default('hidden'),
+    nationality: localized(60).default({ pt: '' }),
+    drivingLicence: localized(60).default({ pt: '' }),
+  })
+  .strict();
+
 export const ProfileSchema = z
   .object({
     name: text(80).min(1, 'Obrigatório'),
@@ -121,8 +149,23 @@ export const ProfileSchema = z
     photoShape: z.enum(PHOTO_SHAPES).default('auto'),
     about: localized(8000),
     aboutAlign: z.enum(TEXT_ALIGNS).default('justify'),
+    personal: PersonalSchema.default({
+      birthDate: '',
+      birthDisplay: 'hidden',
+      nationality: { pt: '' },
+      drivingLicence: { pt: '' },
+    }),
   })
-  .strict();
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.personal.birthDisplay !== 'hidden' && !p.personal.birthDate) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['personal', 'birthDate'],
+        message: 'Falta a data de nascimento',
+      });
+    }
+  });
 
 export const ExperienceItemSchema = z
   .object({
@@ -271,6 +314,13 @@ export const SettingsSchema = z
     social: z
       .object({
         email: z.union([z.email('Email inválido').max(200), z.literal('')]),
+        /** Campo acrescentado depois (em falta = sem telefone). */
+        phone: z
+          .string()
+          .trim()
+          .max(30)
+          .regex(/^(\+?[0-9][0-9 ().-]{5,28})?$/, 'Telefone inválido')
+          .default(''),
         linkedin: optionalUrl,
         github: optionalUrl,
         website: optionalUrl,

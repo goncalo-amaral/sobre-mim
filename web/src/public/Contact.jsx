@@ -61,7 +61,7 @@ export function Contact({ model, lang, preview }) {
     <div className="contact">
       <div className="contact__intro">
         <p>{t.contactIntro}</p>
-        <SocialLinks social={model.social} className="social social--list" />
+        <SocialLinks social={model.social} lang={lang} className="social social--list" />
       </div>
       <form
         className="card contact__form"

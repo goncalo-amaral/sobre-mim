@@ -208,9 +208,11 @@ describe('design e logótipos', () => {
         if (name === 'settings') {
           delete data[kind].design;
           delete data[kind].languages;
+          delete data[kind].social.phone;
         } else if (name === 'profile') {
           delete data[kind].photoShape;
           delete data[kind].aboutAlign;
+          delete data[kind].personal;
         } else for (const item of data[kind].items) delete item.logo;
       }
       await fs.writeFile(file, JSON.stringify(data));
@@ -225,6 +227,8 @@ describe('design e logótipos', () => {
     const prof = env.store.getContent('profile');
     expect(prof.published.photoShape).toBe('auto');
     expect(prof.published.aboutAlign).toBe('justify');
+    expect(prof.published.personal.birthDisplay).toBe('hidden');
+    expect(s.published.social.phone).toBe('');
     expect(prof.dirty).toBe(false);
     await env.site.generate();
     expect((await request(env.app).get('/')).status).toBe(200);
@@ -410,6 +414,73 @@ describe('idiomas', () => {
     };
     expect(missingTranslations(content, 'en')).toBe(2);
     expect(missingTranslations(content, 'es')).toBe(3);
+  });
+});
+
+describe('dados pessoais', () => {
+  async function saveProfile(personal) {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/profile').set(h);
+    return request(env.app)
+      .put('/api/admin/content/profile')
+      .set(h)
+      .send({
+        version: body.version,
+        draft: { ...body.draft, personal: { ...body.draft.personal, ...personal } },
+      });
+  }
+
+  it('valida a data de nascimento e exige-a para a mostrar', async () => {
+    for (const birthDate of ['2023-02-30', '1990-13-01', '3000-01-01', '1990/01/01']) {
+      expect((await saveProfile({ birthDate })).status).toBe(400);
+    }
+    expect((await saveProfile({ birthDate: '', birthDisplay: 'age' })).status).toBe(400);
+    expect((await saveProfile({ birthDate: '1990-06-15', birthDisplay: 'age' })).status).toBe(200);
+  });
+
+  it('com "só a idade" a data não é publicada; com "a data" vai no JSON-LD', async () => {
+    const { buildSiteModel } = await import('@sm/shared/content.js');
+    const { ageOn } = await import('@sm/shared/format.js');
+    expect(ageOn('1990-06-15', '2026-06-14')).toBe(35);
+    expect(ageOn('1990-06-15', '2026-06-15')).toBe(36);
+
+    const h = await auth();
+    await saveProfile({
+      birthDate: '1990-06-15',
+      birthDisplay: 'age',
+      nationality: { pt: 'Portuguesa', en: 'Portuguese' },
+    });
+    await request(env.app).post('/api/admin/publish').set(h).expect(200);
+    let html = (await request(env.app).get('/')).text;
+    expect(html).not.toContain('1990-06-15');
+    expect(html).toContain('"nationality":{"@type":"Country","name":"Portuguesa"}');
+    const model = buildSiteModel(env.store.getAll('published'), []);
+    expect(model.profile.personal.birthDate).toBeNull();
+    expect(model.profile.personal.age).toBeGreaterThan(30);
+    expect(JSON.stringify(model)).not.toContain('1990-06-15');
+    expect(model.asOfDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    await saveProfile({ birthDisplay: 'date' });
+    await request(env.app).post('/api/admin/publish').set(h).expect(200);
+    html = (await request(env.app).get('/')).text;
+    expect(html).toContain('"birthDate":"1990-06-15"');
+  });
+
+  it('telefone: formato validado e no JSON-LD', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/settings').set(h);
+    const put = (phone) =>
+      request(env.app)
+        .put('/api/admin/content/settings')
+        .set(h)
+        .send({
+          version: body.version,
+          draft: { ...body.draft, social: { ...body.draft.social, phone } },
+        });
+    expect((await put('ligar-me')).status).toBe(400);
+    expect((await put('+351 912 345 678')).status).toBe(200);
+    await request(env.app).post('/api/admin/publish').set(h).expect(200);
+    expect((await request(env.app).get('/')).text).toContain('"telephone":"+351 912 345 678"');
   });
 });
 

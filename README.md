@@ -42,6 +42,13 @@ Não há Node.js no servidor: tudo corre em containers.
   `site.css`) e o Bento e o Tech têm um topo próprio (`Hero.jsx`). As **animações ao scroll** (ligadas por omissão)
   são postas pelo `enhance.js`: sem JS ou com «reduzir movimento» nada fica escondido nem animado.
 - **Idiomas.** PT sempre principal (em `/`); EN, ES, FR, DE e IT ligam-se e desligam-se em Configurações → Idiomas do site (`settings.languages`, por omissão `["en"]`). Cada idioma ativo tem página (`/en/`, `/es/`, …), CV em PDF, hreflang e entrada no sitemap; os textos fixos estão em `shared/i18n.js`. Um idioma desligado redireciona (302) para `/`. O painel mostra um campo por idioma ativo e quantos textos faltam traduzir.
+- **Perfil.** Forma da foto (`photoShape`: do design, redonda, cantos arredondados, quadrada, retrato 4:5) e
+  alinhamento do "Sobre mim" (`aboutAlign`, justificado por omissão; também no PDF). A frase curta mantém as mudanças
+  de linha. Dados pessoais opcionais (`personal`: data de nascimento mostrada como idade, data ou nada, nacionalidade,
+  carta de condução); com "só a idade" a data nunca sai do servidor e as páginas voltam a ser geradas no dia seguinte.
+  Telefone em `settings.social.phone`.
+- **Recorte de imagens.** `POST /api/admin/media/:id/crop` (frações 0–1) cria uma imagem nova a partir da maior
+  versão guardada (a original fica; as imagens são imutáveis). No painel: botão Recortar em todos os campos de imagem.
 - **Logótipos.** Experiência, formação e certificações têm um logótipo opcional (imagem da biblioteca), mostrado num
   quadrado branco ao lado do nome. Os campos `design` e `logo` têm valor por omissão: os ficheiros de `data/`
   anteriores continuam válidos e passam a tê-los na próxima gravação.

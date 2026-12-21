@@ -1,4 +1,5 @@
 import {
+  Anchor,
   Box,
   Group,
   Image,
@@ -12,7 +13,9 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
+import { Link } from 'react-router-dom';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
+import { ageOn, currentDay } from '@sm/shared/format.js';
 import { useDraft } from '../useDraft.js';
 import { useContent } from '../ContentContext.jsx';
 import { EditorBar } from '../components/EditorBar.jsx';
@@ -158,6 +161,11 @@ export function ProfilePage() {
           />
         </Stack>
       </Paper>
+      <PersonalCard
+        value={p.personal}
+        errors={e}
+        onChange={(personal) => set({ personal: { ...p.personal, ...personal } })}
+      />
       <Paper withBorder p="md">
         <Stack>
           <Title order={3} size="h4">
@@ -185,5 +193,82 @@ export function ProfilePage() {
       </Paper>
       <EditorBar draft={draft} />
     </Stack>
+  );
+}
+
+/** Dados pessoais, todos opcionais (só aparece no site e no PDF o que estiver preenchido). */
+function PersonalCard({ value, errors: e, onChange }) {
+  const v = value ?? {
+    birthDate: '',
+    birthDisplay: 'hidden',
+    nationality: { pt: '' },
+    drivingLicence: { pt: '' },
+  };
+  const age =
+    v.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(v.birthDate)
+      ? ageOn(v.birthDate, currentDay())
+      : null;
+  return (
+    <Paper withBorder p="md">
+      <Stack>
+        <div>
+          <Title order={3} size="h4">
+            Dados pessoais
+          </Title>
+          <Text size="sm" c="dimmed">
+            Opcionais: só aparece no site e no CV em PDF o que preencheres. Email, telefone,
+            LinkedIn, GitHub e outro site estão em{' '}
+            <Anchor component={Link} to="/configuracoes">
+              Configurações → Links e contacto
+            </Anchor>
+            .
+          </Text>
+        </div>
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <TextInput
+            type="date"
+            label="Data de nascimento"
+            value={v.birthDate}
+            max={currentDay()}
+            error={e['personal.birthDate']}
+            description={age != null && age >= 0 ? `Idade hoje: ${age} anos` : undefined}
+            onChange={(ev) => onChange({ birthDate: ev.currentTarget.value })}
+          />
+          <Input.Wrapper
+            label="Mostrar no site e no PDF"
+            description="Com “Só a idade”, a data nunca é publicada."
+          >
+            <SegmentedControl
+              mt={4}
+              fullWidth
+              value={v.birthDisplay}
+              onChange={(birthDisplay) => onChange({ birthDisplay })}
+              data={[
+                { value: 'hidden', label: 'Não mostrar' },
+                { value: 'age', label: 'Só a idade' },
+                { value: 'date', label: 'A data' },
+              ]}
+            />
+          </Input.Wrapper>
+        </SimpleGrid>
+        <LocalizedInput
+          label="Nacionalidade"
+          value={v.nationality}
+          path="personal.nationality"
+          errors={e}
+          maxLength={60}
+          onChange={(nationality) => onChange({ nationality })}
+        />
+        <LocalizedInput
+          label="Carta de condução"
+          description="Ex.: Categoria B"
+          value={v.drivingLicence}
+          path="personal.drivingLicence"
+          errors={e}
+          maxLength={60}
+          onChange={(drivingLicence) => onChange({ drivingLicence })}
+        />
+      </Stack>
+    </Paper>
   );
 }

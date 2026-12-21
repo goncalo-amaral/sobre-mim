@@ -19,7 +19,8 @@ export async function openAdmin(page, path = '/admin/') {
 
 export async function saveDraft(page) {
   await page.getByRole('button', { name: 'Guardar rascunho' }).click();
-  await expect(page.getByText('Rascunho guardado', { exact: true })).toBeVisible();
+  // .last(): pode ainda estar à vista a notificação de uma gravação anterior (navegação sem recarregar).
+  await expect(page.getByText('Rascunho guardado', { exact: true }).last()).toBeVisible();
 }
 
 export async function publish(page) {

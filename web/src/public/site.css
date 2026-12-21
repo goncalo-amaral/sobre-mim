@@ -356,6 +356,23 @@ body {
   font-size: 0.95rem;
 }
 
+/* Dados pessoais (idade, nacionalidade, carta…): em linha, separados por um ponto. */
+.hero__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: var(--sm-space-2) 0 0 !important;
+  padding: 0;
+  list-style: none;
+  color: var(--sm-text-muted);
+  font-size: 0.95rem;
+}
+
+.hero__fact-label {
+  color: var(--sm-text);
+  font-weight: 600;
+}
+
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
@@ -364,7 +381,8 @@ body {
   margin-top: var(--sm-space-5);
 }
 
-.hero__photo {
+/* .site à frente: ganha ao "height: auto" de .site img (senão uma foto não quadrada ficava oval). */
+.site .hero__photo {
   width: 160px;
   height: 160px;
   object-fit: cover;
@@ -904,7 +922,7 @@ body {
     padding: var(--sm-space-8) 0;
   }
 
-  .hero__photo {
+  .site .hero__photo {
     width: 220px;
     height: 220px;
     flex: none;

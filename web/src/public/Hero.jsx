@@ -1,21 +1,28 @@
 import { UI } from '@sm/shared/i18n.js';
 import { heroPhotoSizes, mediaPick, mediaSrcSet, mediaUrl } from '@sm/shared/content.js';
+import { formatDate } from '@sm/shared/format.js';
 import {
   IconDownload,
   IconGithub,
   IconGlobe,
   IconLinkedin,
   IconMail,
+  IconPhone,
   IconPin,
 } from '../common/icons.jsx';
 
-export function SocialLinks({ social, className = 'social' }) {
+export function SocialLinks({ social, lang = 'pt', className = 'social' }) {
   const items = [
     social.email && {
       href: `mailto:${social.email}`,
       label: 'Email',
       Icon: IconMail,
       text: social.email,
+    },
+    social.phone && {
+      href: `tel:${social.phone.replace(/[^+0-9]/g, '')}`,
+      label: `${UI[lang].phone}: ${social.phone}`,
+      Icon: IconPhone,
     },
     social.linkedin && { href: social.linkedin, label: 'LinkedIn', Icon: IconLinkedin },
     social.github && { href: social.github, label: 'GitHub', Icon: IconGithub },
@@ -82,6 +89,36 @@ function Location({ model, lang }) {
   );
 }
 
+/** Dados pessoais escolhidos para mostrar (idade ou data de nascimento, nacionalidade, carta). */
+export function personalFacts(model, lang) {
+  const t = UI[lang];
+  const p = model.profile.personal ?? {};
+  return [
+    p.age != null && { key: 'age', label: t.age, value: `${p.age} ${t.years}` },
+    p.birthDate && { key: 'birth', label: t.birthDate, value: formatDate(p.birthDate, lang) },
+    p.nationality?.[lang] && { key: 'nat', label: t.nationality, value: p.nationality[lang] },
+    p.drivingLicence?.[lang] && {
+      key: 'licence',
+      label: t.drivingLicence,
+      value: p.drivingLicence[lang],
+    },
+  ].filter(Boolean);
+}
+
+function Facts({ model, lang }) {
+  const facts = personalFacts(model, lang);
+  if (!facts.length) return null;
+  return (
+    <ul className="hero__facts">
+      {facts.map((f) => (
+        <li key={f.key}>
+          <span className="hero__fact-label">{f.label}:</span> {f.value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Actions({ model, lang }) {
   const t = UI[lang];
   return (
@@ -91,7 +128,7 @@ function Actions({ model, lang }) {
           <IconDownload size={18} /> {t.downloadCv}
         </a>
       )}
-      <SocialLinks social={model.social} />
+      <SocialLinks social={model.social} lang={lang} />
     </div>
   );
 }
@@ -141,12 +178,17 @@ function BentoHero({ model, lang }) {
           <p className="tile__sub">{role.organization}</p>
         </div>
       )}
-      {profile.location[lang] && (
+      {(profile.location[lang] || personalFacts(model, lang).length > 0) && (
         <div className="tile tile--where">
-          <p className="tile__label">{t.basedIn}</p>
-          <p className="tile__value">
-            <IconPin size={20} /> {profile.location[lang]}
-          </p>
+          {profile.location[lang] && (
+            <>
+              <p className="tile__label">{t.basedIn}</p>
+              <p className="tile__value">
+                <IconPin size={20} /> {profile.location[lang]}
+              </p>
+            </>
+          )}
+          <Facts model={model} lang={lang} />
         </div>
       )}
       {skills.length > 0 && (
@@ -187,6 +229,7 @@ function TerminalHero({ model, lang }) {
           </p>
           <Intro model={model} lang={lang} />
           <Location model={model} lang={lang} />
+          <Facts model={model} lang={lang} />
           <p className="term__cmd term__cmd--last" aria-hidden="true">
             <span className="term__prompt">$</span> <span className="term__cursor" />
           </p>
@@ -207,6 +250,7 @@ export function Hero({ model, lang, design = 'classic' }) {
       <div className="hero__text">
         <Intro model={model} lang={lang} />
         <Location model={model} lang={lang} />
+        <Facts model={model} lang={lang} />
         <Actions model={model} lang={lang} />
       </div>
       <Photo photo={profile.photo} profile={profile} lang={lang} />
