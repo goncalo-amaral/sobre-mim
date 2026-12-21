@@ -10,6 +10,7 @@
         "visible": true,
         "organization": "Empresa Exemplo, S.A.",
         "url": "https://example.com",
+        "logo": null,
         "role": {
           "pt": "Engenheiro de Sistemas",
           "en": "Systems Engineer"
@@ -31,6 +32,7 @@
         "visible": true,
         "organization": "Outra Empresa, Lda.",
         "url": "",
+        "logo": null,
         "role": {
           "pt": "Técnico de Informática",
           "en": "IT Technician"
@@ -56,6 +58,7 @@
         "visible": true,
         "organization": "Empresa Exemplo, S.A.",
         "url": "https://example.com",
+        "logo": null,
         "role": {
           "pt": "Engenheiro de Sistemas",
           "en": "Systems Engineer"
@@ -77,6 +80,7 @@
         "visible": true,
         "organization": "Outra Empresa, Lda.",
         "url": "",
+        "logo": null,
         "role": {
           "pt": "Técnico de Informática",
           "en": "IT Technician"

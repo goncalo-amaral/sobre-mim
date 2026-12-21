@@ -6,7 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildSiteModel, mediaPick, mediaUrl } from '@sm/shared/content.js';
+import { buildSiteModel, heroPhotoSizes, mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { UI, LANG_PATH } from '@sm/shared/i18n.js';
 import { LANGS } from '@sm/shared/schema.js';
 import { currentMonth } from '@sm/shared/format.js';
@@ -158,7 +158,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       tags.push(
         `<link rel="preload" as="image" type="image/webp" imagesrcset="${esc(
           p.widths.map((w) => `${mediaUrl(p.id, w)} ${w}w`).join(', '),
-        )}" imagesizes="(min-width: 1024px) 220px, 160px" fetchpriority="high" />`,
+        )}" imagesizes="${heroPhotoSizes(model.design.layout)}" fetchpriority="high" />`,
       );
     }
     tags.push(`<script type="application/ld+json">${jsonForScript(person)}</script>`);

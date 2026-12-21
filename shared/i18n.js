@@ -35,6 +35,10 @@ export const UI = {
     native: 'Nativo',
     photoAlt: 'Fotografia de',
     contactIntro: 'Tens uma proposta ou uma pergunta? Escreve-me.',
+    now: 'Atualmente',
+    basedIn: 'Localização',
+    topSkills: 'Principais competências',
+    findMe: 'Onde me encontrar',
     form: {
       name: 'Nome',
       email: 'Email',
@@ -85,6 +89,10 @@ export const UI = {
     native: 'Native',
     photoAlt: 'Photo of',
     contactIntro: 'Have a proposal or a question? Get in touch.',
+    now: 'Currently',
+    basedIn: 'Based in',
+    topSkills: 'Top skills',
+    findMe: 'Find me',
     form: {
       name: 'Name',
       email: 'Email',

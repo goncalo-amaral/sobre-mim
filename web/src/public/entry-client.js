@@ -5,4 +5,5 @@
 import '@fontsource-variable/inter/wght.css';
 import '@sm/shared/tokens.css';
 import './site.css';
+import './designs.css';
 import './enhance.js';

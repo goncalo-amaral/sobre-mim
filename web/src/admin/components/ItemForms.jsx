@@ -21,7 +21,7 @@ import {
 
 const L = () => ({ pt: '', en: '' });
 
-export function ExperienceForm({ item, set, errors }) {
+export function ExperienceForm({ item, set, errors, media, onUploaded }) {
   return (
     <Stack>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -40,6 +40,15 @@ export function ExperienceForm({ item, set, errors }) {
           onChange={(e) => set({ url: e.currentTarget.value })}
         />
       </SimpleGrid>
+      <MediaField
+        label="Logótipo"
+        description="Opcional. Fica ao lado do nome, num quadrado com fundo branco."
+        value={item.logo ?? null}
+        media={media}
+        onUploaded={onUploaded}
+        error={errors.logo}
+        onChange={(logo) => set({ logo })}
+      />
       <LocalizedInput
         label="Cargo"
         value={item.role}
@@ -89,7 +98,7 @@ export function ExperienceForm({ item, set, errors }) {
   );
 }
 
-export function EducationForm({ item, set, errors }) {
+export function EducationForm({ item, set, errors, media, onUploaded }) {
   return (
     <Stack>
       <TextInput
@@ -98,6 +107,15 @@ export function EducationForm({ item, set, errors }) {
         value={item.institution}
         error={errors.institution}
         onChange={(e) => set({ institution: e.currentTarget.value })}
+      />
+      <MediaField
+        label="Logótipo"
+        description="Opcional. Fica ao lado do nome, num quadrado com fundo branco."
+        value={item.logo ?? null}
+        media={media}
+        onUploaded={onUploaded}
+        error={errors.logo}
+        onChange={(logo) => set({ logo })}
       />
       <LocalizedInput
         label="Curso / grau"
@@ -135,7 +153,7 @@ export function EducationForm({ item, set, errors }) {
   );
 }
 
-export function CertificationForm({ item, set, errors }) {
+export function CertificationForm({ item, set, errors, media, onUploaded }) {
   return (
     <Stack>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -181,6 +199,15 @@ export function CertificationForm({ item, set, errors }) {
           onChange={(e) => set({ url: e.currentTarget.value })}
         />
       </SimpleGrid>
+      <MediaField
+        label="Logótipo"
+        description="Opcional. Fica ao lado do nome, num quadrado com fundo branco."
+        value={item.logo ?? null}
+        media={media}
+        onUploaded={onUploaded}
+        error={errors.logo}
+        onChange={(logo) => set({ logo })}
+      />
     </Stack>
   );
 }
@@ -316,6 +343,7 @@ export const LIST_DOMAINS = {
       visible: true,
       organization: '',
       url: '',
+      logo: null,
       role: L(),
       location: L(),
       start: month(),
@@ -335,6 +363,7 @@ export const LIST_DOMAINS = {
       id: newId('edu'),
       visible: true,
       institution: '',
+      logo: null,
       degree: L(),
       start: month(),
       end: null,
@@ -353,6 +382,7 @@ export const LIST_DOMAINS = {
       visible: true,
       name: '',
       issuer: '',
+      logo: null,
       issued: month(),
       expires: null,
       credentialId: '',

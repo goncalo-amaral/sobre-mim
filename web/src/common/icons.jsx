@@ -82,3 +82,55 @@ export const IconCheck = (p) => (
     <path d="m5 12 5 5L20 7" />
   </Svg>
 );
+
+// Ícones das secções (alguns designs mostram-nos junto ao título).
+export const IconUser = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </Svg>
+);
+export const IconBriefcase = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
+  </Svg>
+);
+export const IconSchool = (p) => (
+  <Svg {...p}>
+    <path d="m2 9 10-5 10 5-10 5Z" />
+    <path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />
+  </Svg>
+);
+export const IconAward = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="9" r="6" />
+    <path d="m9 14.5-1.5 7L12 19l4.5 2.5-1.5-7" />
+  </Svg>
+);
+export const IconStack = (p) => (
+  <Svg {...p}>
+    <path d="m12 3 9 5-9 5-9-5Z" />
+    <path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" />
+  </Svg>
+);
+export const IconCode = (p) => (
+  <Svg {...p}>
+    <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />
+  </Svg>
+);
+export const IconLanguage = (p) => (
+  <Svg {...p}>
+    <path d="M4 5h8M8 3v2M10.5 5c-.8 4.2-3 7.4-6.5 9M6 9c1.2 2.2 3 3.8 5.5 4.8M13 21l4-9 4 9M14.5 18h5" />
+  </Svg>
+);
+export const IconSend = (p) => (
+  <Svg {...p}>
+    <path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z" />
+  </Svg>
+);
+export const IconSpark = (p) => (
+  <Svg {...p}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+  </Svg>
+);

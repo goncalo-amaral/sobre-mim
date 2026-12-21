@@ -3,7 +3,7 @@
  * claro/escuro), back-office e páginas de login do tema. Ficam em e2e/screenshots/.
  */
 import { expect, test } from '@playwright/test';
-import { login } from './helpers.js';
+import { login, openAdmin, publish, saveDraft } from './helpers.js';
 
 const KC_URL = process.env.KC_URL || 'http://keycloak:8080';
 const DIR = 'screenshots';
@@ -131,3 +131,68 @@ for (const [size, opts] of Object.entries(SIZES)) {
     });
   }
 }
+
+/** Cada design do site (escolhido no back-office), com um logótipo na primeira experiência. */
+const DESIGNS = ['professional', 'tech', 'bento', 'editorial', 'classic'];
+
+test('designs do site', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const admin = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    storageState: '.auth/user.json',
+  });
+  const page = await admin.newPage();
+
+  // Logótipo: uma imagem da biblioteca na primeira experiência (se ainda não tiver).
+  await openAdmin(page, '/admin/experiencia');
+  await page
+    .getByRole('button', { name: /^Editar / })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog').first();
+  const pick = dialog.getByRole('button', { name: 'Escolher imagem' });
+  if (await pick.isVisible()) {
+    await pick.click();
+    const picker = page.getByRole('dialog', { name: 'Escolher imagem' });
+    await picker
+      .getByRole('button', { name: /^Escolher / })
+      .first()
+      .click();
+    await dialog.getByRole('button', { name: 'Aplicar' }).click();
+    await saveDraft(page);
+    await publish(page);
+  } else {
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  }
+
+  for (const design of DESIGNS) {
+    await openAdmin(page, '/admin/configuracoes');
+    await page.getByTestId(`design-${design}`).click();
+    if (design === 'classic') {
+      await page.screenshot({ path: `${DIR}/admin-design-desktop-light.png`, fullPage: true });
+    }
+    // A sequência começa no clássico e muda sempre de design: há sempre alterações a guardar.
+    await saveDraft(page);
+    await publish(page);
+    if (design === 'classic') break;
+    for (const [size, opts] of Object.entries(SIZES)) {
+      for (const scheme of SCHEMES) {
+        const ctx = await browser.newContext({
+          ...opts,
+          colorScheme: scheme,
+          reducedMotion: 'reduce',
+        });
+        const p = await ctx.newPage();
+        await p.goto('/');
+        await expect(p.locator(`.site[data-design="${design}"]`)).toBeVisible();
+        await p.waitForLoadState('networkidle');
+        await p.screenshot({
+          path: `${DIR}/site-design-${design}-${size}-${scheme}.png`,
+          fullPage: true,
+        });
+        await ctx.close();
+      }
+    }
+  }
+  await admin.close();
+});

@@ -9,6 +9,7 @@
         "id": "edu-1",
         "visible": true,
         "institution": "Universidade Exemplo",
+        "logo": null,
         "degree": {
           "pt": "Licenciatura em Engenharia Informática",
           "en": "BSc in Computer Engineering"
@@ -28,6 +29,7 @@
         "id": "edu-1",
         "visible": true,
         "institution": "Universidade Exemplo",
+        "logo": null,
         "degree": {
           "pt": "Licenciatura em Engenharia Informática",
           "en": "BSc in Computer Engineering"

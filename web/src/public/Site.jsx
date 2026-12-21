@@ -1,6 +1,7 @@
 /**
- * Site público. O mesmo componente é renderizado no servidor (ao publicar), hidratado no browser
- * e usado na pré-visualização do back-office (com o rascunho).
+ * Site público. O mesmo componente é renderizado no servidor (ao publicar; sem hidratação no
+ * browser) e usado na pré-visualização do back-office (com o rascunho). O design escolhido no back-office
+ * (data-design) muda o CSS e, no topo, a estrutura do hero.
  * Sem atributos style: a CSP do site não permite estilos inline.
  */
 import { useEffect, useState } from 'react';
@@ -18,6 +19,16 @@ import {
   Languages,
 } from './Sections.jsx';
 import { Contact } from './Contact.jsx';
+import {
+  IconAward,
+  IconBriefcase,
+  IconCode,
+  IconLanguage,
+  IconSchool,
+  IconSend,
+  IconStack,
+  IconUser,
+} from '../common/icons.jsx';
 
 const SECTIONS = {
   about: About,
@@ -30,12 +41,28 @@ const SECTIONS = {
   contact: Contact,
 };
 
+/** Ícones das secções (decorativos; só alguns designs os mostram). */
+const SECTION_ICONS = {
+  about: IconUser,
+  experience: IconBriefcase,
+  education: IconSchool,
+  certifications: IconAward,
+  skills: IconStack,
+  projects: IconCode,
+  languages: IconLanguage,
+  contact: IconSend,
+};
+
+/** Designs com a navegação no topo (os outros têm barra lateral no computador). */
+const TOP_NAV = new Set(['tech', 'bento', 'editorial']);
+
 /**
  * @param {{ model: any, lang: 'pt'|'en', preview?: boolean }} props
  */
 export function Site({ model, lang, preview = false }) {
   const t = UI[lang];
   const sections = model.sections.filter((id) => sectionHasContent(model, id));
+  const design = model.design ?? { layout: 'classic', animations: true };
   // Mês "de hoje": o da geração no servidor, atualizado depois de hidratar.
   const [month, setMonth] = useState(model.asOf);
   useEffect(() => {
@@ -44,15 +71,21 @@ export function Site({ model, lang, preview = false }) {
   }, []);
 
   return (
-    <div className="site">
+    <div
+      className="site"
+      data-design={design.layout}
+      data-nav={TOP_NAV.has(design.layout) ? 'top' : 'side'}
+      data-anim={design.animations ? 'on' : 'off'}
+    >
       <a className="skip-link" href="#conteudo">
         {t.skip}
       </a>
       <Nav model={model} lang={lang} sections={sections} preview={preview} />
       <main id="conteudo" className="main" tabIndex={-1}>
-        <Hero model={model} lang={lang} />
+        <Hero model={model} lang={lang} design={design.layout} />
         {sections.map((id) => {
           const Section = SECTIONS[id];
+          const Icon = SECTION_ICONS[id];
           return (
             <section
               key={id}
@@ -61,7 +94,10 @@ export function Site({ model, lang, preview = false }) {
               aria-labelledby={`${SECTION_ANCHORS[id]}-title`}
             >
               <h2 id={`${SECTION_ANCHORS[id]}-title`} className="section__title">
-                {t.sections[id]}
+                <span className="section__icon">
+                  <Icon size={20} />
+                </span>
+                <span className="section__label">{t.sections[id]}</span>
               </h2>
               <Section model={model} lang={lang} month={month} preview={preview} />
             </section>

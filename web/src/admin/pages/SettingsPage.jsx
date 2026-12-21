@@ -23,6 +23,7 @@ import { EditorBar } from '../components/EditorBar.jsx';
 import { SortableList } from '../components/SortableList.jsx';
 import { LocalizedInput, MediaField } from '../components/Fields.jsx';
 import { SiteStatusCard } from '../components/SiteStatus.jsx';
+import { DesignPicker } from '../components/DesignPicker.jsx';
 
 /** Contraste WCAG entre duas cores #rrggbb. */
 export function contrast(a, b) {
@@ -66,6 +67,11 @@ export function SettingsPage() {
       <Title order={2}>Configurações</Title>
 
       <SiteStatusCard />
+
+      <DesignPicker
+        value={s.design ?? { layout: 'classic', animations: true }}
+        onChange={(design) => set({ design })}
+      />
 
       <Paper withBorder p="md">
         <Title order={3} size="h4" mb="xs">

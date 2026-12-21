@@ -1,6 +1,7 @@
 /**
  * Interatividade do site público, sem React no browser (o HTML vem todo do servidor):
- * tema, menu no telemóvel, scroll spy e formulário de contacto. Sem JS, o site lê-se na mesma.
+ * tema, menu no telemóvel, scroll spy, animações ao scroll e formulário de contacto.
+ * Sem JS, o site lê-se na mesma (nada fica escondido à espera do script).
  */
 import { toggleTheme } from '../common/theme.js';
 
@@ -123,6 +124,55 @@ function initContact() {
   });
 }
 
+/** Blocos que entram com animação ao aparecerem no ecrã. */
+const REVEAL = [
+  '.section__title',
+  '.prose--lead',
+  '.timeline__item',
+  '.cards > .card',
+  '.skills__group',
+  '.langs__item',
+  '.contact__intro',
+  '.contact__form',
+].join(',');
+
+/**
+ * Animações ao scroll: só se o design as tiver ligadas e a pessoa não pedir menos movimento.
+ * O que já está no ecrã ao abrir não é animado (sem "piscar" nem atraso no LCP).
+ */
+function initReveal() {
+  const root = document.querySelector('.site[data-anim="on"]');
+  if (!root || !('IntersectionObserver' in window)) return;
+  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  const fold = window.innerHeight;
+  const els = [...root.querySelectorAll(REVEAL)].filter(
+    (el) => el.getBoundingClientRect().top > fold,
+  );
+  if (!els.length) return;
+  // Itens lado a lado (grelhas) entram uns a seguir aos outros.
+  for (const el of els) {
+    const i = [...el.parentElement.children].indexOf(el);
+    if (i > 0 && !el.matches('.section__title, .timeline__item')) {
+      el.style.setProperty('--reveal-delay', `${Math.min(i, 5) * 70}ms`);
+    }
+    el.classList.add('reveal');
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        e.target.classList.add('reveal--in');
+        // Depois da entrada, volta às transições normais (ex.: hover dos cartões).
+        setTimeout(() => e.target.classList.remove('reveal', 'reveal--in'), 1100);
+      }
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+  );
+  els.forEach((el) => io.observe(el));
+}
+
 initTheme();
 initNav();
+initReveal();
 initContact();

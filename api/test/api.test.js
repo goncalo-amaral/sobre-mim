@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import request from 'supertest';
 import sharp from 'sharp';
 import { auth, setup, token } from './helpers.js';
@@ -189,6 +191,81 @@ describe('conteúdo', () => {
     await env.audit.flush();
     const res = await request(env.app).get('/api/admin/audit').set(h);
     expect(res.body[0]).toMatchObject({ action: 'publish', user: 'goncalo', sub: 'user-1' });
+  });
+});
+
+describe('design e logótipos', () => {
+  const png = () =>
+    sharp({ create: { width: 300, height: 300, channels: 4, background: '#ffffff00' } })
+      .png()
+      .toBuffer();
+
+  it('ficheiros de dados anteriores (sem design nem logótipos) continuam válidos', async () => {
+    for (const name of ['settings', 'experience', 'education', 'certifications']) {
+      const file = path.join(env.dataDir, `${name}.json`);
+      const data = JSON.parse(await fs.readFile(file, 'utf8'));
+      for (const kind of ['draft', 'published']) {
+        if (name === 'settings') delete data[kind].design;
+        else for (const item of data[kind].items) delete item.logo;
+      }
+      await fs.writeFile(file, JSON.stringify(data));
+    }
+    await env.store.reload();
+    const s = env.store.getContent('settings');
+    expect(s.published.design).toEqual({ layout: 'classic', animations: true });
+    expect(s.dirty).toBe(false);
+    expect(env.store.getContent('experience').draft.items[0].logo).toBeNull();
+    await env.site.generate();
+    expect((await request(env.app).get('/')).status).toBe(200);
+  });
+
+  it('guarda o design escolhido e recusa designs desconhecidos', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/settings').set(h);
+    const bad = await request(env.app)
+      .put('/api/admin/content/settings')
+      .set(h)
+      .send({
+        version: body.version,
+        draft: { ...body.draft, design: { layout: 'x', animations: true } },
+      });
+    expect(bad.status).toBe(400);
+    const ok = await request(env.app)
+      .put('/api/admin/content/settings')
+      .set(h)
+      .send({
+        version: body.version,
+        draft: { ...body.draft, design: { layout: 'bento', animations: false } },
+      });
+    expect(ok.status).toBe(200);
+    expect(ok.body.draft.design).toEqual({ layout: 'bento', animations: false });
+  });
+
+  it('logótipo tem de existir e, em uso, não pode ser apagado', async () => {
+    const h = await auth();
+    const { body } = await request(env.app).get('/api/admin/content/experience').set(h);
+    const missing = structuredClone(body.draft);
+    missing.items[0].logo = '0123456789abcdef';
+    const bad = await request(env.app)
+      .put('/api/admin/content/experience')
+      .set(h)
+      .send({ version: body.version, draft: missing });
+    expect(bad.status).toBe(400);
+
+    const up = await request(env.app)
+      .post('/api/admin/media')
+      .set(h)
+      .attach('file', await png(), 'logo.png');
+    const draft = structuredClone(body.draft);
+    draft.items[0].logo = up.body.id;
+    await request(env.app)
+      .put('/api/admin/content/experience')
+      .set(h)
+      .send({ version: body.version, draft })
+      .expect(200);
+    const del = await request(env.app).delete(`/api/admin/media/${up.body.id}`).set(h);
+    expect(del.status).toBe(409);
+    expect(del.body.usage).toEqual(['experience.draft']);
   });
 });
 

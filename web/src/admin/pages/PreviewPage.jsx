@@ -8,6 +8,7 @@ import { withMarkdownHtml } from '@sm/shared/markdown.js';
 import { useContent } from '../ContentContext.jsx';
 import { Site } from '../../public/Site.jsx';
 import '../../public/site.css';
+import '../../public/designs.css';
 
 export function PreviewPage() {
   const { lang: param } = useParams();

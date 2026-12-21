@@ -396,6 +396,11 @@ body {
   font-weight: 700;
 }
 
+/* Ícone ao lado do título: escondido no design original. */
+.section__icon {
+  display: none;
+}
+
 .prose > * + * {
   margin-top: 0.9em;
 }
@@ -505,6 +510,29 @@ body {
 
 .site .link-arrow:hover {
   text-decoration: underline;
+}
+
+/* Logótipo da entidade ao lado do título do cartão. */
+.card__head--logo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sm-space-4);
+}
+
+.card__heading {
+  min-width: 0;
+}
+
+.site .logo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  object-fit: contain;
+  /* Fundo claro nos dois temas: a maioria dos logótipos é feita para fundo branco. */
+  background: #fff;
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
 }
 
 /* Experiência: cronologia */
@@ -717,6 +745,24 @@ body {
 
 /* Entrada suave das secções (só com movimento permitido). */
 @media (prefers-reduced-motion: no-preference) {
+  /* Animações ao scroll: a classe .reveal é posta pelo enhance.js (sem JS, nada fica escondido). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 0.7s var(--sm-ease) var(--reveal-delay, 0s),
+      transform 0.7s var(--sm-ease) var(--reveal-delay, 0s);
+  }
+
+  .reveal.reveal--in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .site[data-anim='off'] :is(.hero__text, .hero__photo) {
+    animation: none;
+  }
+
   .hero__text,
   .hero__photo {
     animation: sm-rise 0.6s var(--sm-ease) both;
@@ -819,12 +865,12 @@ body {
 
 /* ------------------------------------------------------------------ ≥ 1100px: navegação lateral */
 @media (min-width: 1100px) {
-  .site {
+  .site[data-nav='side'] {
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
   }
 
-  .nav {
+  [data-nav='side'] .nav {
     position: sticky;
     top: 0;
     height: 100vh;
@@ -836,7 +882,7 @@ body {
     background: var(--sm-bg);
   }
 
-  .nav__bar {
+  [data-nav='side'] .nav__bar {
     flex-direction: column;
     align-items: stretch;
     gap: var(--sm-space-4);
@@ -845,25 +891,25 @@ body {
     margin-top: auto;
   }
 
-  .site .nav__brand {
+  .site[data-nav='side'] .nav__brand {
     display: none;
   }
 
-  .nav__toggle {
+  [data-nav='side'] .nav__toggle {
     display: none;
   }
 
-  .nav__menu {
+  [data-nav='side'] .nav__menu {
     display: block;
     padding: 0;
     order: 1;
   }
 
-  .nav__list {
+  [data-nav='side'] .nav__list {
     grid-template-columns: 1fr;
   }
 
-  .site .nav__link {
+  .site[data-nav='side'] .nav__link {
     position: relative;
     min-height: 40px;
   }
@@ -873,19 +919,72 @@ body {
     max-width: 1100px;
   }
 
-  .section,
-  .hero {
+  [data-nav='side'] :is(.section, .hero) {
     scroll-margin-top: 0;
   }
 
-  html {
+  html:has(.site[data-nav='side']) {
     scroll-padding-top: 16px;
+  }
+}
+
+/* ------------------------------------------------------------------ ≥ 1200px: navegação no topo */
+@media (min-width: 1200px) {
+  [data-nav='top'] .nav {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sm-space-4);
+    padding: 0 max(var(--sm-space-6), calc((100% - 1180px) / 2));
+  }
+
+  [data-nav='top'] .nav__bar {
+    display: contents;
+  }
+
+  .site[data-nav='top'] .nav__brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  [data-nav='top'] .nav__menu {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  [data-nav='top'] .nav__tools {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  [data-nav='top'] .nav__toggle {
+    display: none;
+  }
+
+  [data-nav='top'] .nav__list {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .site[data-nav='top'] .nav__link {
+    min-height: 40px;
+    padding: 0 0.7rem;
+    font-size: 0.93rem;
+  }
+
+  [data-nav='top'] .main {
+    max-width: 1180px;
+    padding: 0 var(--sm-space-6) var(--sm-space-7);
   }
 }
 
 /* ------------------------------------------------------------------ ≥ 1500px */
 @media (min-width: 1500px) {
-  .site {
+  .site[data-nav='side'] {
     grid-template-columns: 290px minmax(0, 1fr);
   }
 
@@ -895,6 +994,11 @@ body {
 }
 
 @media print {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   .nav,
   .contact__form,
   .skip-link {

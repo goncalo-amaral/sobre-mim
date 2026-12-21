@@ -25,6 +25,32 @@ function Tags({ items, label }) {
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
+/** Logótipo da entidade (decorativo: o nome está ao lado). */
+function Logo({ image }) {
+  if (!image) return null;
+  return (
+    <img
+      className="logo"
+      src={mediaUrl(image.id, mediaPick(image, 160))}
+      width={image.width}
+      height={image.height}
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
+/** Cabeçalho de um cartão: logótipo (opcional), título e linha de detalhe. */
+function CardHead({ logo, children }) {
+  return (
+    <div className={logo ? 'card__head card__head--logo' : 'card__head'}>
+      <Logo image={logo} />
+      <div className="card__heading">{children}</div>
+    </div>
+  );
+}
+
 export function About({ model, lang }) {
   return <Markdown source={model.profile.about[lang]} className="prose prose--lead" />;
 }
@@ -40,17 +66,19 @@ export function Experience({ model, lang }) {
             {e.end ? <time dateTime={e.end}>{formatMonth(e.end, lang)}</time> : t.present}
           </p>
           <div className="timeline__body card">
-            <h3 className="card__title">{e.role[lang]}</h3>
-            <p className="card__meta">
-              {e.url ? (
-                <a href={e.url} {...external}>
-                  {e.organization}
-                </a>
-              ) : (
-                e.organization
-              )}
-              {e.location[lang] && <span> · {e.location[lang]}</span>}
-            </p>
+            <CardHead logo={e.logo}>
+              <h3 className="card__title">{e.role[lang]}</h3>
+              <p className="card__meta">
+                {e.url ? (
+                  <a href={e.url} {...external}>
+                    {e.organization}
+                  </a>
+                ) : (
+                  e.organization
+                )}
+                {e.location[lang] && <span> · {e.location[lang]}</span>}
+              </p>
+            </CardHead>
             <Markdown source={e.description[lang]} />
             <Tags items={e.technologies} label={lang === 'pt' ? 'Tecnologias' : 'Technologies'} />
           </div>
@@ -66,9 +94,11 @@ export function Education({ model, lang }) {
     <ul className="cards cards--2">
       {model.education.map((e) => (
         <li key={e.id} className="card">
-          <h3 className="card__title">{e.degree[lang]}</h3>
-          <p className="card__meta">{e.institution}</p>
-          <p className="card__date">{formatPeriod(e.start, e.end, lang, t.present)}</p>
+          <CardHead logo={e.logo}>
+            <h3 className="card__title">{e.degree[lang]}</h3>
+            <p className="card__meta">{e.institution}</p>
+            <p className="card__date">{formatPeriod(e.start, e.end, lang, t.present)}</p>
+          </CardHead>
           <Markdown source={e.description[lang]} />
         </li>
       ))}
@@ -84,8 +114,10 @@ export function Certifications({ model, lang, month }) {
         const expired = c.expires && c.expires < month;
         return (
           <li key={c.id} className="card cert">
-            <h3 className="card__title">{c.name}</h3>
-            {c.issuer && <p className="card__meta">{c.issuer}</p>}
+            <CardHead logo={c.logo}>
+              <h3 className="card__title">{c.name}</h3>
+              {c.issuer && <p className="card__meta">{c.issuer}</p>}
+            </CardHead>
             <p className="card__date">
               {t.issued} <time dateTime={c.issued}>{formatMonth(c.issued, lang)}</time>
               {c.expires ? (

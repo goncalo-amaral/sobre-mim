@@ -4,7 +4,7 @@ Site pessoal e CV em <https://goncaloamaral.pt> (PT em `/`, EN em `/en/`), com b
 Não há base de dados: os dados e as imagens ficam em `data/` (JSON + media). Login pelo Keycloak partilhado da VPS.
 
 - `web/`: React + Vite. O site público (`index.html`, `src/public/`) é HTML gerado no servidor com React (sem
-  hidratação nem `keycloak-js`): no browser só corre `src/public/enhance.js` (~1 KB: tema, menu, scroll spy, formulário).
+  hidratação nem `keycloak-js`): no browser só corre `src/public/enhance.js` (~1,5 KB: tema, menu, scroll spy, animações ao scroll, formulário).
   As páginas regeneram-se ao publicar, no arranque e na primeira visita de cada mês novo ("Presente", rodapé). O back-office (`admin.html`, `src/admin/`) usa Mantine 7, `@dnd-kit` e `keycloak-js` (PKCE S256).
 - `api/`: Node 24 + Express. Guarda os JSON (escrita atómica, lock, histórico) e valida o JWT com `jose`. Gera o HTML
   público (SSR com o mesmo React), o CV em PDF (`pdfkit`), a imagem de partilha e as imagens WebP (`sharp`).
@@ -36,6 +36,14 @@ Não há Node.js no servidor: tudo corre em containers.
 - **Contacto.** O formulário tem honeypot, tempo mínimo de 3 s e limites de 5 mensagens por IP a cada 15 min e de 60
   por hora no total, sempre com resposta 429. As mensagens ficam em `data/messages.json` (no máximo 1000) e
   leem-se em *Mensagens*.
+- **Designs.** Em *Configurações → Aspeto do site* escolhe-se o design do site público: Clássico (o original e o
+  valor por omissão), Profissional, Tech, Bento ou Editorial. Fica no rascunho como o resto (pré-visualizar e
+  publicar). O HTML leva `data-design`; o CSS de cada um está em `src/public/designs.css` (o Clássico é só o
+  `site.css`) e o Bento e o Tech têm um topo próprio (`Hero.jsx`). As **animações ao scroll** (ligadas por omissão)
+  são postas pelo `enhance.js`: sem JS ou com «reduzir movimento» nada fica escondido nem animado.
+- **Logótipos.** Experiência, formação e certificações têm um logótipo opcional (imagem da biblioteca), mostrado num
+  quadrado branco ao lado do nome. Os campos `design` e `logo` têm valor por omissão: os ficheiros de `data/`
+  anteriores continuam válidos e passam a tê-los na próxima gravação.
 - **Desligar o site.** Em *Configurações → Disponibilidade do site* (efeito imediato, sem Publicar; fica no registo de
   auditoria). Desligado, tudo o que não é back-office responde **503** com `Retry-After: 3600`, `no-store` e `noindex`
   ("Site temporariamente indisponível"): páginas, `/media`, `/cv`, imagem OG, sitemap, robots e o `POST` do contacto.

@@ -1,5 +1,5 @@
 import { UI } from '@sm/shared/i18n.js';
-import { mediaPick, mediaSrcSet, mediaUrl } from '@sm/shared/content.js';
+import { heroPhotoSizes, mediaPick, mediaSrcSet, mediaUrl } from '@sm/shared/content.js';
 import {
   IconDownload,
   IconGithub,
@@ -43,43 +43,173 @@ export function SocialLinks({ social, className = 'social' }) {
   );
 }
 
-export function Hero({ model, lang }) {
+function Photo({ photo, profile, lang, sizes = heroPhotoSizes('classic') }) {
   const t = UI[lang];
-  const { profile, social } = model;
-  const photo = profile.photo;
+  if (!photo) return null;
+  return (
+    <img
+      className="hero__photo"
+      src={mediaUrl(photo.id, mediaPick(photo, 440))}
+      srcSet={mediaSrcSet(photo)}
+      sizes={sizes}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt[lang] || `${t.photoAlt} ${profile.name}`}
+      fetchPriority="high"
+      decoding="async"
+    />
+  );
+}
+
+function Intro({ model, lang }) {
+  const { profile } = model;
+  return (
+    <>
+      <h1 className="hero__name">{profile.name}</h1>
+      {profile.headline[lang] && <p className="hero__headline">{profile.headline[lang]}</p>}
+      {profile.tagline[lang] && <p className="hero__tagline">{profile.tagline[lang]}</p>}
+    </>
+  );
+}
+
+function Location({ model, lang }) {
+  const where = model.profile.location[lang];
+  if (!where) return null;
+  return (
+    <p className="hero__location">
+      <IconPin size={18} /> {where}
+    </p>
+  );
+}
+
+function Actions({ model, lang }) {
+  const t = UI[lang];
+  return (
+    <div className="hero__actions">
+      {model.cv && (
+        <a className="btn btn--primary" href={`/cv/${model.cv}`} download>
+          <IconDownload size={18} /> {t.downloadCv}
+        </a>
+      )}
+      <SocialLinks social={model.social} />
+    </div>
+  );
+}
+
+/** Cargo atual: a experiência sem fim mais recente. */
+function currentRole(model) {
+  return (
+    model.experience.filter((e) => !e.end).sort((a, b) => b.start.localeCompare(a.start))[0] ?? null
+  );
+}
+
+/** Competências com nível mais alto (até 8). */
+function topSkills(model) {
+  const all = model.skills.flatMap((c) => c.items);
+  return [...all]
+    .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
+    .slice(0, 8)
+    .map((s) => s.name);
+}
+
+/** Hero em mosaico (design "bento"): vários blocos com o essencial. */
+function BentoHero({ model, lang }) {
+  const t = UI[lang];
+  const { profile } = model;
+  const role = currentRole(model);
+  const skills = topSkills(model);
+  return (
+    <div className="hero hero--bento" id="top">
+      <div className="tile tile--intro">
+        <Intro model={model} lang={lang} />
+        <Actions model={model} lang={lang} />
+      </div>
+      {profile.photo && (
+        <div className="tile tile--photo">
+          <Photo
+            photo={profile.photo}
+            profile={profile}
+            lang={lang}
+            sizes={heroPhotoSizes('bento')}
+          />
+        </div>
+      )}
+      {role && (
+        <div className="tile tile--now">
+          <p className="tile__label">{t.now}</p>
+          <p className="tile__value">{role.role[lang]}</p>
+          <p className="tile__sub">{role.organization}</p>
+        </div>
+      )}
+      {profile.location[lang] && (
+        <div className="tile tile--where">
+          <p className="tile__label">{t.basedIn}</p>
+          <p className="tile__value">
+            <IconPin size={20} /> {profile.location[lang]}
+          </p>
+        </div>
+      )}
+      {skills.length > 0 && (
+        <div className="tile tile--skills">
+          <p className="tile__label">{t.topSkills}</p>
+          <ul className="tags">
+            {skills.map((s) => (
+              <li key={s} className="tag">
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Hero em janela de terminal (design "tech"). As linhas de comando são decorativas. */
+function TerminalHero({ model, lang }) {
+  const { profile } = model;
+  const user = (profile.name.split(/\s+/)[0] || 'me')
+    .normalize('NFD')
+    .replace(/[^\w]/g, '')
+    .toLowerCase();
+  return (
+    <div className="hero hero--term" id="top">
+      <div className="term">
+        <div className="term__bar" aria-hidden="true">
+          <span className="term__dot" />
+          <span className="term__dot" />
+          <span className="term__dot" />
+          <span className="term__title">{user}@portfolio: ~</span>
+        </div>
+        <div className="term__body">
+          <p className="term__cmd" aria-hidden="true">
+            <span className="term__prompt">$</span> whoami
+          </p>
+          <Intro model={model} lang={lang} />
+          <Location model={model} lang={lang} />
+          <p className="term__cmd term__cmd--last" aria-hidden="true">
+            <span className="term__prompt">$</span> <span className="term__cursor" />
+          </p>
+          <Actions model={model} lang={lang} />
+        </div>
+      </div>
+      <Photo photo={profile.photo} profile={profile} lang={lang} />
+    </div>
+  );
+}
+
+export function Hero({ model, lang, design = 'classic' }) {
+  if (design === 'bento') return <BentoHero model={model} lang={lang} />;
+  if (design === 'tech') return <TerminalHero model={model} lang={lang} />;
+  const { profile } = model;
   return (
     <div className="hero" id="top">
       <div className="hero__text">
-        <h1 className="hero__name">{profile.name}</h1>
-        {profile.headline[lang] && <p className="hero__headline">{profile.headline[lang]}</p>}
-        {profile.tagline[lang] && <p className="hero__tagline">{profile.tagline[lang]}</p>}
-        {profile.location[lang] && (
-          <p className="hero__location">
-            <IconPin size={18} /> {profile.location[lang]}
-          </p>
-        )}
-        <div className="hero__actions">
-          {model.cv && (
-            <a className="btn btn--primary" href={`/cv/${model.cv}`} download>
-              <IconDownload size={18} /> {t.downloadCv}
-            </a>
-          )}
-          <SocialLinks social={social} />
-        </div>
+        <Intro model={model} lang={lang} />
+        <Location model={model} lang={lang} />
+        <Actions model={model} lang={lang} />
       </div>
-      {photo && (
-        <img
-          className="hero__photo"
-          src={mediaUrl(photo.id, mediaPick(photo, 440))}
-          srcSet={mediaSrcSet(photo)}
-          sizes="(min-width: 1024px) 220px, 160px"
-          width={photo.width}
-          height={photo.height}
-          alt={photo.alt[lang] || `${t.photoAlt} ${profile.name}`}
-          fetchPriority="high"
-          decoding="async"
-        />
-      )}
+      <Photo photo={profile.photo} profile={profile} lang={lang} />
     </div>
   );
 }

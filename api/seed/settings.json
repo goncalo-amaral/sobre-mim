@@ -69,6 +69,10 @@
         "mode": "generated",
         "file": null
       }
+    },
+    "design": {
+      "layout": "classic",
+      "animations": true
     }
   },
   "published": {
@@ -137,6 +141,10 @@
         "mode": "generated",
         "file": null
       }
+    },
+    "design": {
+      "layout": "classic",
+      "animations": true
     }
   }
 }

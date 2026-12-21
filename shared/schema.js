@@ -30,6 +30,18 @@ export const CONTENT_DOMAINS = /** @type {const} */ ([
   'settings',
 ]);
 
+/**
+ * Designs do site público (escolhidos no back-office). 'classic' é o original e o valor por omissão:
+ * os ficheiros de dados anteriores a esta opção continuam válidos (os campos novos têm default).
+ */
+export const DESIGNS = /** @type {const} */ ([
+  'classic',
+  'professional',
+  'tech',
+  'bento',
+  'editorial',
+]);
+
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const MEDIA_ID_RE = /^[a-f0-9]{16}$/;
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -37,6 +49,8 @@ export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 const id = z.string().regex(ID_RE, 'Identificador inválido');
 const mediaId = z.string().regex(MEDIA_ID_RE, 'Imagem inválida').nullable();
+/** Logótipo opcional (campo acrescentado depois: em falta = sem logótipo). */
+const logo = mediaId.default(null);
 const month = z.string().regex(MONTH_RE, 'Data inválida (AAAA-MM)');
 
 /** Texto curto numa só língua. */
@@ -88,6 +102,7 @@ export const ExperienceItemSchema = z
     visible: z.boolean(),
     organization: text(120).min(1, 'Obrigatório'),
     url: optionalUrl,
+    logo,
     role: localized(120),
     location: localized(80),
     start: month,
@@ -103,6 +118,7 @@ export const EducationItemSchema = z
     id,
     visible: z.boolean(),
     institution: text(160).min(1, 'Obrigatório'),
+    logo,
     degree: localized(160),
     start: month,
     end: month.nullable(),
@@ -117,6 +133,7 @@ export const CertificationItemSchema = z
     visible: z.boolean(),
     name: text(160).min(1, 'Obrigatório'),
     issuer: text(120),
+    logo,
     issued: month,
     expires: month.nullable(),
     credentialId: text(120),
@@ -238,6 +255,11 @@ export const SettingsSchema = z
       })
       .strict(),
     cv: z.object({ pt: CvSettingSchema, en: CvSettingSchema }).strict(),
+    /** Aspeto do site público (campo acrescentado depois: em falta = design original). */
+    design: z
+      .object({ layout: z.enum(DESIGNS), animations: z.boolean() })
+      .strict()
+      .default({ layout: 'classic', animations: true }),
   })
   .strict()
   .superRefine((s, ctx) => {
@@ -377,5 +399,8 @@ export function mediaRefs(domain, content) {
   if (domain === 'profile') return content.photo ? [content.photo] : [];
   if (domain === 'projects') return content.items.map((p) => p.image).filter(Boolean);
   if (domain === 'settings') return content.seo.ogImage ? [content.seo.ogImage] : [];
+  if (domain === 'experience' || domain === 'education' || domain === 'certifications') {
+    return content.items.map((x) => x.logo).filter(Boolean);
+  }
   return [];
 }
