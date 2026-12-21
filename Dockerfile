@@ -24,7 +24,14 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY api/package.json api/
 COPY web/package.json web/
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+# Pacotes do Alpine atualizados (correções de segurança, ex.: busybox) e sem gestores de pacotes do Node na
+# imagem final: a app só corre `node` (o npm traz o seu próprio tar, que não é usado em funcionamento).
+RUN apk upgrade --no-cache \
+  && npm ci --omit=dev --no-audit --no-fund \
+  && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* /root/.npm
 COPY shared/*.js shared/tokens.css shared/
 RUN rm -f shared/*.test.js
 COPY api/src api/src

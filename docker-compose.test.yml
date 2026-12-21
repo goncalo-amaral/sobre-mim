@@ -14,7 +14,7 @@ services:
   # ---- Perfil e2e: app (Dockerfile de produção) + Keycloak de testes + Playwright/Lighthouse ----
   keycloak:
     profiles: [e2e]
-    image: quay.io/keycloak/keycloak:26.8.3
+    image: quay.io/keycloak/keycloak:26.8.4
     command:
       - start-dev
       - --import-realm
