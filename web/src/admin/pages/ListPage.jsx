@@ -45,7 +45,7 @@ export function ListPage({ domain }) {
   const { Form } = cfg;
 
   return (
-    <Stack key={domain}>
+    <Stack>
       <Group justify="space-between">
         <Title order={2}>{cfg.title}</Title>
         <Button

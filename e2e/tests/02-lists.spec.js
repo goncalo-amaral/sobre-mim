@@ -46,3 +46,22 @@ test('reordenar com o teclado (arrastar acessível)', async ({ page }) => {
   expect(labels[0]).toBe('Arrastar Inglês');
   await page.getByRole('button', { name: 'Anular' }).click();
 });
+
+test('mudar de lista pelo menu (a página nova não usa os itens da anterior)', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openAdmin(page, '/admin/experiencia');
+  const nav = page.getByRole('navigation', { name: 'Back-office' });
+  const lists = [
+    ['Formação', 'Formação académica'],
+    ['Certificações', 'Certificações'],
+    ['Projetos', 'Projetos'],
+    ['Idiomas', 'Idiomas'],
+    ['Experiência', 'Experiência profissional'],
+  ];
+  for (const [link, title] of lists) {
+    await nav.getByRole('link', { name: link, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
