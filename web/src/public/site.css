@@ -584,11 +584,12 @@ body {
   font-size: 1.1rem;
 }
 
-/* "Sobre mim" justificado (escolha no Perfil), com hifenização pela língua da página. */
+/* "Sobre mim" justificado (escolha no Perfil), sem partir palavras com hífen. */
 .prose--justify {
   text-align: justify;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  text-wrap: pretty;
 }
 
 .card {
