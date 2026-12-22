@@ -82,3 +82,8 @@ body {
   justify-content: flex-start;
   width: 100%;
 }
+
+/* Notificações por baixo do cabeçalho (60px), para não taparem Publicar, o tema e a conta. */
+.mantine-Notifications-root[data-position^='top'] {
+  top: calc(60px + var(--mantine-spacing-xs)) !important;
+}

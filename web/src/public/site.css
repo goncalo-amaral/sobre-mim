@@ -137,6 +137,10 @@ body {
 }
 
 .site .nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
   margin-right: auto;
   font-weight: 700;
   font-size: 1.05rem;
@@ -144,6 +148,68 @@ body {
   text-decoration: none;
   letter-spacing: -0.01em;
   padding: 0.5rem 0;
+}
+
+/* Monograma (iniciais) antes do nome. */
+.nav__mono {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sm-accent);
+  color: var(--sm-on-accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.nav__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Barra de progresso da leitura e sombra ao descer: só CSS (scroll-driven animations). */
+.nav__progress {
+  display: none;
+}
+
+@keyframes nav-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes nav-raise {
+  to {
+    box-shadow: var(--sm-shadow-lg);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site[data-anim='on'] .nav__progress {
+      display: block;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--sm-accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: nav-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  .site .nav {
+    animation: nav-raise linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 160px;
+  }
 }
 
 .nav__tools {
@@ -341,10 +407,21 @@ body {
 .hero__tagline {
   margin-top: var(--sm-space-4) !important;
   max-width: 38em;
-  /* Mudanças de linha escritas no painel (Enter/Shift+Enter) aparecem no site. */
-  white-space: pre-line;
   font-size: 1.15rem;
   color: var(--sm-text-muted);
+}
+
+/* Cada mudança de linha escrita no painel (Enter/Shift+Enter) é uma linha. */
+.hero__line {
+  display: block;
+}
+
+.hero__line:empty {
+  min-height: 1lh;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .hero__location {
@@ -980,6 +1057,15 @@ body {
     display: none;
   }
 
+  /* Na barra lateral não há barra de progresso nem sombra. */
+  .site[data-nav='side'] .nav {
+    animation: none;
+  }
+
+  .site[data-nav='side'] .nav__progress {
+    display: none !important;
+  }
+
   [data-nav='side'] .nav__toggle {
     display: none;
   }
@@ -1069,6 +1155,24 @@ body {
     padding: 0 0.85rem;
     font-size: 0.93rem;
     white-space: nowrap;
+  }
+
+  [data-nav='top'] .nav {
+    min-height: 68px;
+  }
+
+  /* Contacto como botão de destaque, ao fim dos links. */
+  .site[data-nav='top'] .nav__link--cta,
+  .site[data-nav='top'] .nav__link--cta[aria-current='location'] {
+    margin-left: 0.5rem;
+    background: var(--sm-accent);
+    color: var(--sm-on-accent);
+    font-weight: 600;
+  }
+
+  .site[data-nav='top'] .nav__link--cta:hover {
+    background: color-mix(in srgb, var(--sm-accent) 88%, var(--sm-text));
+    color: var(--sm-on-accent);
   }
 
   [data-nav='top'] .main {

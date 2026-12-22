@@ -88,7 +88,7 @@ test('recortar a foto, escolher a forma, alinhar o Sobre mim e mudar de linha na
     expect(await img.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('0px');
     await expect(v.locator('.prose--lead')).not.toHaveClass(/prose--justify/);
     const tag = v.locator('.hero__tagline');
-    await expect(tag).toHaveText('Primeira linha\nsegunda linha');
+    await expect(tag.locator('.hero__line')).toHaveText(['Primeira linha', 'segunda linha']);
     // Duas linhas no ecrã (o \n não é juntado numa só).
     const lines = await tag.evaluate((el) => {
       const lh = parseFloat(getComputedStyle(el).lineHeight);

@@ -63,8 +63,12 @@ export function Experience({ model, lang }) {
       {model.experience.map((e) => (
         <li key={e.id} className="timeline__item">
           <p className="timeline__when">
-            <time dateTime={e.start}>{formatMonth(e.start, lang)}</time> –{' '}
-            {e.end ? <time dateTime={e.end}>{formatMonth(e.end, lang)}</time> : t.present}
+            <span className="nowrap">
+              <time dateTime={e.start}>{formatMonth(e.start, lang)}</time> –
+            </span>{' '}
+            <span className="nowrap">
+              {e.end ? <time dateTime={e.end}>{formatMonth(e.end, lang)}</time> : t.present}
+            </span>
           </p>
           <div className="timeline__body card">
             <CardHead logo={e.logo}>

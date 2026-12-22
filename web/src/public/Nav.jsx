@@ -6,6 +6,15 @@ import { UI, SECTION_ANCHORS, LANG_PATH, LANG_NATIVE } from '@sm/shared/i18n.js'
 import { IconMenu, IconMoon, IconSun, IconX } from '../common/icons.jsx';
 import { toggleTheme } from '../common/theme.js';
 
+/** Iniciais do nome (primeira e última palavra), para o monograma da barra. */
+export function initials(name = '') {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : '';
+  return `${first}${last}`.toUpperCase();
+}
+
 export function Nav({ model, lang, sections, preview }) {
   const t = UI[lang];
   const langs = model.langs ?? ['pt', 'en'];
@@ -51,7 +60,7 @@ export function Nav({ model, lang, sections, preview }) {
           <li key={id}>
             <a
               href={`#${anchor}`}
-              className="nav__link"
+              className={id === 'contact' ? 'nav__link nav__link--cta' : 'nav__link'}
               aria-current={active === anchor ? 'location' : undefined}
               onClick={() => setOpen(false)}
             >
@@ -83,7 +92,10 @@ export function Nav({ model, lang, sections, preview }) {
     <header className="nav" data-open={open ? 'true' : 'false'}>
       <div className="nav__bar">
         <a className="nav__brand" href="#top">
-          {model.profile.name}
+          <span className="nav__mono" aria-hidden="true">
+            {initials(model.profile.name)}
+          </span>
+          <span className="nav__name">{model.profile.name}</span>
         </a>
         {tools}
         <button
@@ -104,6 +116,8 @@ export function Nav({ model, lang, sections, preview }) {
       <nav id="nav-menu" className="nav__menu" aria-label={t.nav}>
         {links}
       </nav>
+      {/* Progresso da leitura (só CSS: animation-timeline; sem suporte, não aparece). */}
+      <span className="nav__progress" aria-hidden="true" />
     </header>
   );
 }

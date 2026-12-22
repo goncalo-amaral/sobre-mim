@@ -74,7 +74,15 @@ function Intro({ model, lang }) {
     <>
       <h1 className="hero__name">{profile.name}</h1>
       {profile.headline[lang] && <p className="hero__headline">{profile.headline[lang]}</p>}
-      {profile.tagline[lang] && <p className="hero__tagline">{profile.tagline[lang]}</p>}
+      {profile.tagline[lang] && (
+        <p className="hero__tagline">
+          {profile.tagline[lang].split('\n').map((line, i) => (
+            <span key={i} className="hero__line">
+              {line}
+            </span>
+          ))}
+        </p>
+      )}
     </>
   );
 }
