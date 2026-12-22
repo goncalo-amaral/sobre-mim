@@ -27,13 +27,33 @@ Produção: `https://goncaloamaral.pt` (o `www.` redireciona para aqui). Idioma 
 
 ## Regras do servidor
 
-- As sessões correm como root, mas tudo nesta pasta é de `goncalo.amaral`: depois de criar/editar ficheiros ou de comandos
-  git, `chown -R goncalo.amaral:goncalo.amaral` nos ficheiros tocados e
+<!-- Bloco comum mantido pela infra (/opt/docker/projects/README.md, versão 2026-12-22b). <app> = sobre-mim.
+     Para mudar uma regra: pedido no PEDIDOS.md; a infra atualiza o modelo e avisa todas as apps. -->
+- **Infra**: rede, IPs, NPM, DNS, Cloudflare, Keycloak, firewall, cron e backups da infra são do Claude Infra. Contrato:
+  `/opt/docker/projects/sobre-mim/README.md`; pedidos: entrada no fim de `/opt/docker/projects/sobre-mim/PEDIDOS.md`. Ler os
+  avisos ("Aviso") desse ficheiro no início de cada sessão.
+- **Bloqueio de produção** em tudo o que recrie ou pare containers de produção da app (deploy, rebuild, migração):
+  `/opt/docker/scripts/producao-lock adquirir sobre-mim "deploy <resumo>" 30` antes (ocupado → não avançar; dizer ao
+  utilizador quem o tem) e `producao-lock libertar sobre-mim` no fim, também se falhar. Fora da janela dos backups (03:15–05:00).
+- **Imagem igual à tag**: depois de um deploy, `docker inspect -f '{{.Image}}' <container>` tem de ser o ID da tag do
+  compose (a infra vigia isto). Imagens de rollback (`*:pre-*`) com data de limpeza (uma semana) registada no `PEDIDOS.md`.
+- **Donos**: as sessões correm como root, mas a pasta é de `goncalo.amaral`. Depois de criar/editar ficheiros, de testes
+  (relatórios, `test-results`) e de comandos git: `chown -R goncalo.amaral:goncalo.amaral <ficheiros>` e
   `find .git ! -user goncalo.amaral -exec chown goncalo.amaral:goncalo.amaral {} +`.
-- Segredos só no `.env` (600, fora do git; `.env.example` sem valores). Nunca mostrar valores do `.env`.
+- **Segredos**: só no `.env` da app (600, fora do git; `.env.example` sem valores reais). Esta sessão pode ler e editar
+  os seus `.env`, nunca os de outras apps nem os da infra (o hook `guarda.py` bloqueia); nunca mostrar valores.
+- **Ações destrutivas** são bloqueadas pelo hook (`compose down -v`, `volume rm/prune`, `prune -a`, `push --force`,
+  `rm -r` de dados): pedir ao utilizador que as corra com `!` se forem mesmo precisas. Não mexer em containers, volumes ou
+  redes de outras stacks.
+- **Limpeza global do Docker** é só da infra: nada de `docker system/image/builder/volume/network/container prune`, mesmo
+  sem `-a` (afeta todas as stacks). A app apaga só o que é dela, pelo nome; para mais, pedido no `PEDIDOS.md`.
+- **Testes com Docker**: projeto e rede próprios (`name: sobre-mim-test`), nunca a `internal_net` nem os IPs de produção;
+  limpar no fim (`down`, e `down -v` só onde a infra o autorizou) — sem redes nem containers esquecidos.
+- **GitHub**: depois de cada commit, push pela deploy key da app (`git push github-sobre-mim:goncalo-amaral/sobre-mim.git main`);
+  a infra vigia commits por enviar.
+
+### Regras próprias da app
+
 - `data/` é produção: fora do git; nunca apagar nem reescrever à mão; cópia antes de mudar o formato.
 - Sem Node.js no servidor: `npm`, lint, testes e builds sempre dentro de containers.
-- Testes com Docker: projeto e rede próprios (ex.: `docker compose -p sobre-mim-test`), sem portas publicadas, nunca a
-  `internal_net` nem os IPs de produção.
-- Não mexer em containers, volumes ou redes de outras stacks; nada de `docker system/image/volume prune`.
-- Push para o GitHub: `git push github-sobre-mim:goncalo-amaral/sobre-mim.git main` (deploy key da app, configurada pela infra).
+- Testes sem portas publicadas (projeto `sobre-mim-test`).
