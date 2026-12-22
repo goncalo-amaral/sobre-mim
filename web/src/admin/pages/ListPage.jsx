@@ -66,8 +66,8 @@ export function ListPage({ domain }) {
           getLabel={cfg.label}
           onChange={setItems}
           renderItem={(item, i) => (
-            <Group justify="space-between" wrap="nowrap" gap="xs">
-              <div style={{ minWidth: 0 }}>
+            <Group justify="space-between" wrap="wrap" gap="xs">
+              <div style={{ minWidth: 0, flex: '1 1 11rem' }}>
                 <Text fw={600} truncate>
                   {cfg.label(item)}
                 </Text>
@@ -80,7 +80,7 @@ export function ListPage({ domain }) {
                   </Badge>
                 )}
               </div>
-              <Group gap={4} wrap="nowrap">
+              <Group gap={4} wrap="nowrap" ml="auto">
                 <Tooltip label={item.visible ? 'Visível no site' : 'Escondido'}>
                   <Switch
                     checked={item.visible}

@@ -33,6 +33,15 @@ const theme = createTheme({
 
 const root = createRoot(document.getElementById('root'));
 
+// PWA: o painel pode ser instalado como aplicação (ver public/admin/sw.js e manifest.webmanifest).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch((err) => {
+      console.warn('Service worker não registado:', err);
+    });
+  });
+}
+
 initAuth()
   .then(() =>
     root.render(

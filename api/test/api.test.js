@@ -779,6 +779,11 @@ describe('páginas públicas e cabeçalhos', () => {
     expect(csp).toContain('connect-src');
     expect(csp).toContain('https://auth.example.test');
     expect(csp).toMatch(/script-src 'self'(;|$)/);
+    // PWA: o painel pode registar o seu service worker; o site público não.
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain("manifest-src 'self'");
+    const pub = (await request(env.app).get('/')).headers['content-security-policy'];
+    expect(pub).toContain("worker-src 'none'");
   });
 
   it('sitemap e robots', async () => {

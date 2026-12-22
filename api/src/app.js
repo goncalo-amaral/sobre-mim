@@ -272,7 +272,17 @@ export function createApp({
         extensions: false,
         setHeaders(res, file) {
           if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', IMMUTABLE);
-          else res.set('Cache-Control', 'public, max-age=3600');
+          else if (file.endsWith(`${path.sep}admin${path.sep}sw.js`)) {
+            // O service worker tem de ser sempre revalidado (é ele que decide o que fica em cache).
+            res.set('Cache-Control', 'no-cache');
+            res.set('Service-Worker-Allowed', '/admin/');
+          } else if (file.endsWith('.webmanifest')) {
+            res.set('Content-Type', 'application/manifest+json; charset=utf-8');
+            res.set('Cache-Control', 'no-cache');
+          } else if (file.endsWith(`${path.sep}admin${path.sep}offline.html`)) {
+            res.set('Cache-Control', 'no-cache');
+            res.set('X-Robots-Tag', 'noindex, nofollow');
+          } else res.set('Cache-Control', 'public, max-age=3600');
         },
       }),
     );

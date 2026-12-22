@@ -51,11 +51,13 @@ export function SkillsPage() {
           const expanded = open.has(c.id);
           return (
             <Stack gap="xs">
-              <Group justify="space-between" wrap="nowrap">
+              <Group justify="space-between" wrap="wrap" gap="xs">
                 <Button
                   variant="subtle"
                   color="gray"
                   px={4}
+                  maw="100%"
+                  className="cat-toggle"
                   leftSection={
                     expanded ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />
                   }
@@ -76,7 +78,7 @@ export function SkillsPage() {
                     </Text>
                   </Text>
                 </Button>
-                <Group gap={4} wrap="nowrap">
+                <Group gap={4} wrap="nowrap" ml="auto">
                   <Switch
                     checked={c.visible}
                     aria-label={`Mostrar categoria ${c.name.pt}`}

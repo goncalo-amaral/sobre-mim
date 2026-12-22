@@ -40,3 +40,45 @@ body {
   cursor: grab;
   touch-action: none;
 }
+
+/* ---------------------------------------------------------------------------- Telemóvel e tablet */
+
+/* Campos com 16px: com menos, o Safari do iPhone aproxima o ecrã ao tocar num campo. */
+@media (max-width: 48em) {
+  .mantine-Input-input {
+    font-size: 16px !important;
+  }
+}
+
+/* Ecrãs táteis: alvos de toque com pelo menos 40px (botões de ícone e botões pequenos). */
+@media (pointer: coarse) {
+  .mantine-ActionIcon-root {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .mantine-Button-root[data-size='xs'],
+  .mantine-Button-root[data-size='compact-xs'] {
+    min-height: 36px;
+  }
+}
+
+/* Registo de alterações em lista (telemóvel). */
+.audit-row {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.audit-row:last-child {
+  border-bottom: 0;
+}
+
+/* Competências: nome da categoria (botão de abrir) alinhado à esquerda e a ocupar o espaço livre. */
+.cat-toggle {
+  flex: 1 1 11rem;
+}
+
+.cat-toggle .mantine-Button-inner {
+  justify-content: flex-start;
+  width: 100%;
+}

@@ -49,6 +49,13 @@ Não há Node.js no servidor: tudo corre em containers.
   Telefone em `settings.social.phone`.
 - **Recorte de imagens.** `POST /api/admin/media/:id/crop` (frações 0–1) cria uma imagem nova a partir da maior
   versão guardada (a original fica; as imagens são imutáveis). No painel: botão Recortar em todos os campos de imagem.
+- **Painel como aplicação (PWA).** `web/public/admin/` tem o manifesto (âmbito `/admin/`), o service worker `sw.js`
+  (servido com `no-cache`) e a página `offline.html`. O service worker só guarda os ficheiros do build (`/assets/`, com
+  hash) e a página "Sem ligação"; API, imagens, CV e Keycloak passam sempre pela rede. Sem notificações push. Para
+  invalidar tudo, mudar `VERSION` no `sw.js`. A CSP do painel tem `worker-src 'self'`; a do site público continua `'none'`.
+- **Telemóvel.** Os testes de capturas percorrem todas as páginas do painel em 3 tamanhos e falham se houver scroll
+  horizontal. Campos com 16px no telemóvel (o iPhone não aproxima o ecrã), alvos de toque ≥40px em ecrãs táteis, recorte
+  em ecrã inteiro e registo de alterações em lista.
 - **Logótipos.** Experiência, formação e certificações têm um logótipo opcional (imagem da biblioteca), mostrado num
   quadrado branco ao lado do nome. Os campos `design` e `logo` têm valor por omissão: os ficheiros de `data/`
   anteriores continuam válidos e passam a tê-los na próxima gravação.

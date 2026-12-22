@@ -76,16 +76,45 @@ for (const [size, opts] of Object.entries(SIZES)) {
         storageState: '.auth/user.json',
       });
       const page = await ctx.newPage();
-      const pages =
-        size === 'desktop' && scheme === 'light' ? ADMIN_PAGES : ADMIN_PAGES.slice(0, 3);
+      const pages = scheme === 'light' ? ADMIN_PAGES : ADMIN_PAGES.slice(0, 3);
+      const overflow = [];
       for (const [name, path] of pages) {
         await page.goto(path);
         await expect(page.getByTestId('admin-ready')).toBeVisible();
         await page.waitForTimeout(300);
+        // Nada mais largo do que o ecrã (sem scroll horizontal), em todos os tamanhos.
+        const extra = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        if (extra > 0) overflow.push(`${name}: +${extra}px`);
         await page.screenshot({
           path: `${DIR}/admin-${name}-${size}-${scheme}.png`,
           fullPage: true,
         });
+      }
+      expect(overflow).toEqual([]);
+      if (size === 'mobile' && scheme === 'light') {
+        // Menu aberto, formulário de um item e recorte da foto, no telemóvel.
+        await page.goto('/admin/');
+        await expect(page.getByTestId('admin-ready')).toBeVisible();
+        await page.getByRole('button', { name: 'Menu' }).click();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${DIR}/admin-menu-${size}-${scheme}.png` });
+        await page.goto('/admin/experiencia');
+        await page
+          .getByRole('button', { name: /^Editar / })
+          .first()
+          .click();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${DIR}/admin-experiencia-editar-${size}-${scheme}.png` });
+        await page.goto('/admin/perfil');
+        await expect(page.getByTestId('admin-ready')).toBeVisible();
+        const crop = page.getByRole('button', { name: 'Recortar' });
+        if (await crop.isVisible()) {
+          await crop.click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: `${DIR}/admin-recortar-${size}-${scheme}.png` });
+        }
       }
       if (size === 'desktop') {
         await page.goto('/admin/experiencia');

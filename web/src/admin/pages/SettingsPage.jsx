@@ -96,8 +96,10 @@ export function SettingsPage() {
           getLabel={(x) => UI.pt.sections[x.id]}
           onChange={(sections) => set({ sections })}
           renderItem={(x, i) => (
-            <Group justify="space-between" wrap="nowrap">
-              <Text fw={500}>{UI.pt.sections[x.id]}</Text>
+            <Group justify="space-between" wrap="nowrap" gap="xs">
+              <Text fw={500} truncate>
+                {UI.pt.sections[x.id]}
+              </Text>
               <Switch
                 checked={x.visible}
                 label={x.visible ? 'Visível' : 'Escondida'}

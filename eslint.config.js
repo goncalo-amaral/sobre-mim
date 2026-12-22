@@ -41,6 +41,11 @@ export default [
     },
   },
   {
+    // Service worker do painel (PWA).
+    files: ['web/public/admin/sw.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
+  {
     files: ['e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

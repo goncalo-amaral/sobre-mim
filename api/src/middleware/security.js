@@ -52,6 +52,8 @@ export function securityHeaders({ appOrigin, authOrigin }) {
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
         connectSrc: ["'self'", authOrigin],
+        // Service worker do painel (PWA): só o /admin/sw.js da própria origem.
+        workerSrc: ["'self'"],
         // Sem iframes: o login é por redirect (sem silent-check-sso nem check-login-iframe).
         frameSrc: ["'none'"],
         formAction: ["'self'", authOrigin],

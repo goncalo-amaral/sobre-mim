@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import Cropper from 'react-easy-crop';
 import { Box, Button, Group, Modal, SegmentedControl, Slider, Stack, Text } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { api } from '../api.js';
 import { reportError } from '../ContentContext.jsx';
@@ -26,6 +27,8 @@ export function CropModal({ item, opened, onClose, onCropped, aspect: initial = 
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState(null);
   const [saving, setSaving] = useState(false);
+  // No telemóvel: ecrã inteiro e área de recorte mais alta (arrastar e beliscar para o zoom).
+  const mobile = useMediaQuery('(max-width: 48em)');
 
   async function save() {
     if (!area) return;
@@ -49,15 +52,31 @@ export function CropModal({ item, opened, onClose, onCropped, aspect: initial = 
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Recortar imagem" size="lg" centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title="Recortar imagem"
+      size="lg"
+      centered
+      fullScreen={mobile}
+    >
       <Stack>
         <SegmentedControl
           value={aspect}
           onChange={setAspect}
           aria-label="Proporção"
-          data={Object.entries(ASPECTS).map(([value, a]) => ({ value, label: a.label }))}
+          fullWidth
+          data={Object.entries(ASPECTS).map(([value, a]) => ({
+            value,
+            label: mobile ? a.label.replace(' (retrato)', '') : a.label,
+          }))}
         />
-        <Box pos="relative" h={360} bg="dark.7" style={{ borderRadius: 8, overflow: 'hidden' }}>
+        <Box
+          pos="relative"
+          h={mobile ? '55vh' : 360}
+          bg="dark.7"
+          style={{ borderRadius: 8, overflow: 'hidden' }}
+        >
           <Cropper
             image={mediaUrl(item.id, mediaPick(item, 1024))}
             crop={crop}
@@ -87,8 +106,8 @@ export function CropModal({ item, opened, onClose, onCropped, aspect: initial = 
           />
         </Stack>
         <Text size="xs" c="dimmed">
-          Arrasta para escolher a zona; usa a roda do rato ou o zoom para aproximar. É criada uma
-          imagem nova: a original continua em Imagens.
+          Arrasta para escolher a zona; usa a roda do rato, dois dedos ou o zoom para aproximar. É
+          criada uma imagem nova: a original continua em Imagens.
         </Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
