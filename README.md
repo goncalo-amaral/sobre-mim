@@ -74,10 +74,10 @@ Não há Node.js no servidor: tudo corre em containers.
 ## Testes
 
 ```sh
-# Lint + testes unitários e de API (Vitest), dentro da imagem de build
-docker compose -f docker-compose.test.yml -p sobre-mim-test run --rm --build api-tests
+# Lint + testes unitários e de API (Vitest), dentro da imagem de build; limpa a stack no fim
+scripts/test-api.sh
 
-# E2E: app (Dockerfile de produção) + Keycloak 26.8.3 de testes + Playwright (Chromium, Firefox e WebKit em
+# E2E: app (Dockerfile de produção) + Keycloak 26.8.4 de testes + Playwright (Chromium, Firefox e WebKit em
 # telemóvel, tablet e computador) + Lighthouse (telemóvel e computador, ≥ 90 em todas as categorias).
 # Sem portas publicadas; limpa no fim (down -v).
 scripts/test-e2e.sh

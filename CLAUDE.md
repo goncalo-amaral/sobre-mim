@@ -12,7 +12,7 @@ Produção: `https://goncaloamaral.pt` (o `www.` redireciona para aqui). Idioma 
 - Conteúdo com `draft`/`published` por ficheiro; publicar gera o HTML (SSR), os PDF e a imagem OG em `data/generated/`.
 - O site público não pode ter `style=` nem scripts inline (CSP). Não usar PostCSS do Mantine (reescreve o `light-dark()`).
 - Mudar o schema dos dados = mudar o formato: cópia de `data/` antes do deploy e migração do seed.
-- Testes: `docker compose -f docker-compose.test.yml -p sobre-mim-test run --rm --build api-tests` e
+- Testes: `scripts/test-api.sh` e
   `scripts/test-e2e.sh` (rever as capturas em `e2e/screenshots/` antes de cada deploy).
 
 ## Infraestrutura (servidor partilhado)
