@@ -37,7 +37,7 @@ export const sortableAccessibility = (ids, labelOf) => ({
   },
 });
 
-function Row({ id, index, count, onMove, children, label, stacked }) {
+function Row({ id, index, count, onMove, children, label, stacked, actions }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
@@ -72,6 +72,7 @@ function Row({ id, index, count, onMove, children, label, stacked }) {
         </ActionIcon>
         <div className="sortable-row__content">{children}</div>
         <Group gap={2} wrap="nowrap" className="sortable-row__move">
+          {actions}
           <ActionIcon
             variant="subtle"
             aria-label={`Subir ${label}`}
@@ -97,10 +98,11 @@ function Row({ id, index, count, onMove, children, label, stacked }) {
 }
 
 /**
+ * `renderActions`: botões do item, ao lado das setas.
  * `stacked`: no telemóvel, o conteúdo fica por baixo dos botões, a toda a largura.
  * @param {{ items: any[], getId?: (x:any)=>string, getLabel: (x:any)=>string,
  *           onChange: (items:any[])=>void, renderItem: (x:any, i:number)=>any,
- *           stacked?: boolean }} props
+ *           renderActions?: (x:any, i:number)=>any, stacked?: boolean }} props
  */
 export function SortableList({
   items,
@@ -108,6 +110,7 @@ export function SortableList({
   getLabel,
   onChange,
   renderItem,
+  renderActions,
   stacked,
 }) {
   const sensors = useSensors(
@@ -138,6 +141,7 @@ export function SortableList({
               onMove={move}
               label={getLabel(item)}
               stacked={stacked}
+              actions={renderActions?.(item, i)}
             >
               {renderItem(item, i)}
             </Row>

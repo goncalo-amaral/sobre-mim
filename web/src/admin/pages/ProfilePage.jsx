@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Anchor,
   Box,
   Button,
@@ -14,19 +15,14 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { ageOn, currentDay } from '@sm/shared/format.js';
 import { useDraft } from '../useDraft.js';
 import { useContent, useLangs } from '../ContentContext.jsx';
 import { EditorBar } from '../components/EditorBar.jsx';
-import {
-  LocalizedInput,
-  LocalizedMarkdown,
-  MediaField,
-  RemoveButton,
-} from '../components/Fields.jsx';
+import { LocalizedInput, LocalizedMarkdown, MediaField } from '../components/Fields.jsx';
 import { newId } from '../components/ItemForms.jsx';
 import { SortableList } from '../components/SortableList.jsx';
 
@@ -287,31 +283,36 @@ function PersonalFields({ value, errors, onChange }) {
           items={value}
           getLabel={(f) => f.label.pt || 'campo'}
           onChange={onChange}
+          renderActions={(f, i) => (
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              size="lg"
+              aria-label={`Remover ${f.label.pt || 'campo'}`}
+              onClick={() => onChange(value.filter((_, j) => j !== i))}
+            >
+              <IconTrash size={18} />
+            </ActionIcon>
+          )}
           renderItem={(f, i) => (
-            <Group align="flex-start" wrap="nowrap" gap="xs">
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" style={{ flex: 1 }}>
-                <LocalizedInput
-                  label="Atributo"
-                  value={f.label}
-                  path={`personal.fields.${i}.label`}
-                  errors={errors}
-                  maxLength={40}
-                  onChange={(label) => setField(i, { label })}
-                />
-                <LocalizedInput
-                  label="Valor"
-                  value={f.value}
-                  path={`personal.fields.${i}.value`}
-                  errors={errors}
-                  maxLength={120}
-                  onChange={(next) => setField(i, { value: next })}
-                />
-              </SimpleGrid>
-              <RemoveButton
-                label={`Remover ${f.label.pt || 'campo'}`}
-                onClick={() => onChange(value.filter((_, j) => j !== i))}
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+              <LocalizedInput
+                label="Atributo"
+                value={f.label}
+                path={`personal.fields.${i}.label`}
+                errors={errors}
+                maxLength={40}
+                onChange={(label) => setField(i, { label })}
               />
-            </Group>
+              <LocalizedInput
+                label="Valor"
+                value={f.value}
+                path={`personal.fields.${i}.value`}
+                errors={errors}
+                maxLength={120}
+                onChange={(next) => setField(i, { value: next })}
+              />
+            </SimpleGrid>
           )}
         />
       )}
