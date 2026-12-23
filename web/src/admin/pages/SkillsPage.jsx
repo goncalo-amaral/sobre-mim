@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { IconPlus, IconTrash, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { useDraft } from '../useDraft.js';
+import { useConfirm } from '../components/Confirm.jsx';
 import { EditorBar } from '../components/EditorBar.jsx';
 import { SortableList } from '../components/SortableList.jsx';
 import { LocalizedInput } from '../components/Fields.jsx';
@@ -19,6 +20,7 @@ import { newId } from '../components/ItemForms.jsx';
 
 export function SkillsPage() {
   const draft = useDraft('skills');
+  const ask = useConfirm();
   const cats = draft.value.categories;
   const [open, setOpen] = useState(() => new Set());
   const setCats = (categories) => draft.setValue({ categories });
@@ -89,10 +91,15 @@ export function SkillsPage() {
                     variant="subtle"
                     size="lg"
                     aria-label={`Apagar categoria ${c.name.pt}`}
-                    onClick={() =>
-                      confirm(`Apagar a categoria "${c.name.pt}" e as suas competências?`) &&
-                      setCats(cats.filter((_, j) => j !== i))
-                    }
+                    onClick={async () => {
+                      const ok = await ask({
+                        title: 'Apagar categoria?',
+                        message: `«${c.name.pt || 'Sem nome'}» e as suas competências saem da lista. Só fica definitivo quando guardares o rascunho.`,
+                        confirmLabel: 'Apagar',
+                        danger: true,
+                      });
+                      if (ok) setCats(cats.filter((_, j) => j !== i));
+                    }}
                   >
                     <IconTrash size={18} />
                   </ActionIcon>

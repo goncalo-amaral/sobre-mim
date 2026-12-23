@@ -23,6 +23,14 @@ export async function saveDraft(page) {
   await expect(page.getByText('Rascunho guardado', { exact: true }).last()).toBeVisible();
 }
 
+/** Responde à janela de confirmação do painel (nunca o confirm() do browser). */
+export async function answerConfirm(page, title, button) {
+  const dialog = page.getByRole('dialog', { name: title });
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  await dialog.getByRole('button', { name: button, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 export async function publish(page) {
   await page.getByRole('button', { name: /^Publicar/ }).click();
   await page.getByRole('button', { name: 'Publicar agora' }).click();

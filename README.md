@@ -44,8 +44,10 @@ Não há Node.js no servidor: tudo corre em containers.
 - **Idiomas.** PT sempre principal (em `/`); EN, ES, FR, DE e IT ligam-se e desligam-se em Configurações → Idiomas do site (`settings.languages`, por omissão `["en"]`). Cada idioma ativo tem página (`/en/`, `/es/`, …), CV em PDF, hreflang e entrada no sitemap; os textos fixos estão em `shared/i18n.js`. Um idioma desligado redireciona (302) para `/`. O painel mostra um campo por idioma ativo e quantos textos faltam traduzir.
 - **Perfil.** Forma da foto (`photoShape`: do design, redonda, cantos arredondados, quadrada, retrato 4:5) e
   alinhamento do "Sobre mim" (`aboutAlign`, justificado por omissão; também no PDF). A frase curta mantém as mudanças
-  de linha. Dados pessoais opcionais (`personal`: data de nascimento mostrada como idade, data ou nada, nacionalidade,
-  carta de condução); com "só a idade" a data nunca sai do servidor e as páginas voltam a ser geradas no dia seguinte.
+  de linha. Dados pessoais opcionais (`personal`: data de nascimento mostrada como idade, data ou nada,
+  e `fields`: até 20 campos livres com atributo e valor, reordenáveis); com "só a idade" a data nunca sai do servidor
+  e as páginas voltam a ser geradas no dia seguinte. Um campo chamado "Nacionalidade" vai também nos dados
+  estruturados (JSON-LD).
   Telefone em `settings.social.phone`.
 - **Recorte de imagens.** `POST /api/admin/media/:id/crop` (frações 0–1) cria uma imagem nova a partir da maior
   versão guardada (a original fica; as imagens são imutáveis). No painel: botão Recortar em todos os campos de imagem.

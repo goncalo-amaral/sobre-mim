@@ -34,8 +34,7 @@ export function buildSiteModel(content, mediaItems) {
       personal: {
         age: showAge ? ageOn(personal.birthDate, today) : null,
         birthDate: personal.birthDisplay === 'date' ? personal.birthDate || null : null,
-        nationality: personal.nationality ?? { pt: '' },
-        drivingLicence: personal.drivingLicence ?? { pt: '' },
+        fields: personal.fields ?? [],
       },
     },
     sections,

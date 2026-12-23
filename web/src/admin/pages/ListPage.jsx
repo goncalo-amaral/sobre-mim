@@ -20,6 +20,7 @@ import {
 } from '@sm/shared/schema.js';
 import { useDraft } from '../useDraft.js';
 import { useContent } from '../ContentContext.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 import { EditorBar } from '../components/EditorBar.jsx';
 import { SortableList } from '../components/SortableList.jsx';
 import { ItemModal } from '../components/ItemModal.jsx';
@@ -37,6 +38,7 @@ const ITEM_SCHEMAS = {
 export function ListPage({ domain }) {
   const cfg = LIST_DOMAINS[domain];
   const draft = useDraft(domain);
+  const ask = useConfirm();
   const { state, setMedia } = useContent();
   const items = draft.value.items;
   const [editing, setEditing] = useState(null); // { item, index } (index -1 = novo)
@@ -107,10 +109,14 @@ export function ListPage({ domain }) {
                   color="red"
                   size="lg"
                   aria-label={`Apagar ${cfg.label(item)}`}
-                  onClick={() => {
-                    if (confirm(`Apagar "${cfg.label(item)}"? (só fica definitivo ao guardar)`)) {
-                      setItems(items.filter((_, j) => j !== i));
-                    }
+                  onClick={async () => {
+                    const ok = await ask({
+                      title: `Apagar ${cfg.singular}?`,
+                      message: `«${cfg.label(item)}» sai da lista. Só fica definitivo quando guardares o rascunho.`,
+                      confirmLabel: 'Apagar',
+                      danger: true,
+                    });
+                    if (ok) setItems(items.filter((_, j) => j !== i));
                   }}
                 >
                   <IconTrash size={18} />

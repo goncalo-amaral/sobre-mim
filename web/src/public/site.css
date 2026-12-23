@@ -433,7 +433,7 @@ body {
   font-size: 0.95rem;
 }
 
-/* Dados pessoais (idade, nacionalidade, carta…): em linha, separados por um ponto. */
+/* Dados pessoais (idade e campos livres): em linha, separados por um ponto. */
 .hero__facts {
   display: flex;
   flex-wrap: wrap;
@@ -858,7 +858,8 @@ body {
   border-color: var(--sm-text-muted);
 }
 
-.field [aria-invalid='true'] {
+.field [aria-invalid='true'],
+.field [aria-invalid='true']:hover {
   border-color: var(--sm-danger);
 }
 

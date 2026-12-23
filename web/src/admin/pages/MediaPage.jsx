@@ -18,11 +18,13 @@ import { notifications } from '@mantine/notifications';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { api } from '../api.js';
 import { useContent, useLangs, reportError } from '../ContentContext.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 import { ACCEPT, uploadImage } from '../components/MediaPickerModal.jsx';
 
 function MediaCard({ item, onSaved, onDeleted }) {
   const [alt, setAlt] = useState(item.alt);
   const langs = useLangs();
+  const ask = useConfirm();
   const changed = langs.some((l) => (alt[l] ?? '') !== (item.alt[l] ?? ''));
   useEffect(() => setAlt(item.alt), [item.alt]);
   return (
@@ -85,7 +87,13 @@ function MediaCard({ item, onSaved, onDeleted }) {
             disabled={item.usage?.length > 0}
             title={item.usage?.length ? 'Em uso: retira-a primeiro do conteúdo' : 'Apagar'}
             onClick={async () => {
-              if (!confirm('Apagar esta imagem?')) return;
+              const ok = await ask({
+                title: 'Apagar imagem?',
+                message: `«${item.originalName}» é apagada de vez da biblioteca.`,
+                confirmLabel: 'Apagar',
+                danger: true,
+              });
+              if (!ok) return;
               try {
                 await api.del(`/media/${item.id}`);
                 onDeleted(item.id);

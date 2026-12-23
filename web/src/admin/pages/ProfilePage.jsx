@@ -1,6 +1,7 @@
 import {
   Anchor,
   Box,
+  Button,
   Group,
   Image,
   Input,
@@ -13,13 +14,21 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { ageOn, currentDay } from '@sm/shared/format.js';
 import { useDraft } from '../useDraft.js';
-import { useContent } from '../ContentContext.jsx';
+import { useContent, useLangs } from '../ContentContext.jsx';
 import { EditorBar } from '../components/EditorBar.jsx';
-import { LocalizedInput, LocalizedMarkdown, MediaField } from '../components/Fields.jsx';
+import {
+  LocalizedInput,
+  LocalizedMarkdown,
+  MediaField,
+  RemoveButton,
+} from '../components/Fields.jsx';
+import { newId } from '../components/ItemForms.jsx';
+import { SortableList } from '../components/SortableList.jsx';
 
 /** Forma da foto em cada design, quando fica "Do design". */
 const DESIGN_SHAPE = {
@@ -198,12 +207,7 @@ export function ProfilePage() {
 
 /** Dados pessoais, todos opcionais (só aparece no site e no PDF o que estiver preenchido). */
 function PersonalCard({ value, errors: e, onChange }) {
-  const v = value ?? {
-    birthDate: '',
-    birthDisplay: 'hidden',
-    nationality: { pt: '' },
-    drivingLicence: { pt: '' },
-  };
+  const v = value ?? { birthDate: '', birthDisplay: 'hidden', fields: [] };
   const age =
     v.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(v.birthDate)
       ? ageOn(v.birthDate, currentDay())
@@ -251,24 +255,78 @@ function PersonalCard({ value, errors: e, onChange }) {
             />
           </Input.Wrapper>
         </SimpleGrid>
-        <LocalizedInput
-          label="Nacionalidade"
-          value={v.nationality}
-          path="personal.nationality"
+        <PersonalFields
+          value={v.fields ?? []}
           errors={e}
-          maxLength={60}
-          onChange={(nationality) => onChange({ nationality })}
-        />
-        <LocalizedInput
-          label="Carta de condução"
-          description="Ex.: Categoria B"
-          value={v.drivingLicence}
-          path="personal.drivingLicence"
-          errors={e}
-          maxLength={60}
-          onChange={(drivingLicence) => onChange({ drivingLicence })}
+          onChange={(fields) => onChange({ fields })}
         />
       </Stack>
     </Paper>
+  );
+}
+
+/** Campos livres (atributo + valor), pela ordem em que aparecem no site e no PDF. */
+function PersonalFields({ value, errors, onChange }) {
+  const langs = useLangs();
+  const setField = (i, patch) => onChange(value.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  return (
+    <Stack gap="xs">
+      <div>
+        <Text fw={500} size="sm">
+          Outros campos
+        </Text>
+        <Text size="xs" c="dimmed">
+          Um atributo e o seu valor, por exemplo Nacionalidade e Portuguesa. Arrasta (ou usa ↑/↓)
+          para mudar a ordem.
+          {langs.length > 1 && ' Em cada idioma só aparece se tiver os dois preenchidos.'}
+        </Text>
+      </div>
+      {value.length > 0 && (
+        <SortableList
+          stacked
+          items={value}
+          getLabel={(f) => f.label.pt || 'campo'}
+          onChange={onChange}
+          renderItem={(f, i) => (
+            <Group align="flex-start" wrap="nowrap" gap="xs">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" style={{ flex: 1 }}>
+                <LocalizedInput
+                  label="Atributo"
+                  value={f.label}
+                  path={`personal.fields.${i}.label`}
+                  errors={errors}
+                  maxLength={40}
+                  onChange={(label) => setField(i, { label })}
+                />
+                <LocalizedInput
+                  label="Valor"
+                  value={f.value}
+                  path={`personal.fields.${i}.value`}
+                  errors={errors}
+                  maxLength={120}
+                  onChange={(next) => setField(i, { value: next })}
+                />
+              </SimpleGrid>
+              <RemoveButton
+                label={`Remover ${f.label.pt || 'campo'}`}
+                onClick={() => onChange(value.filter((_, j) => j !== i))}
+              />
+            </Group>
+          )}
+        />
+      )}
+      <Button
+        variant="default"
+        size="xs"
+        leftSection={<IconPlus size={14} />}
+        disabled={value.length >= 20}
+        style={{ alignSelf: 'flex-start' }}
+        onClick={() =>
+          onChange([...value, { id: newId('pf'), label: { pt: '' }, value: { pt: '' } }])
+        }
+      >
+        Acrescentar campo
+      </Button>
+    </Stack>
   );
 }

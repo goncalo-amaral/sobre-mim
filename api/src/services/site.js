@@ -109,6 +109,10 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     const sameAs = [model.social.linkedin, model.social.github, model.social.website].filter(
       Boolean,
     );
+    // A nacionalidade é um campo livre: reconhece-se pelo nome do atributo.
+    const nationality = model.profile.personal?.fields?.find(
+      (f) => f.label.pt.toLowerCase() === 'nacionalidade',
+    )?.value[lang];
     const person = {
       '@context': 'https://schema.org',
       '@type': 'Person',
@@ -125,9 +129,7 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
       ...(model.social.phone ? { telephone: model.social.phone } : {}),
       // Só com "data" escolhida: com "idade", a data não está no modelo.
       ...(model.profile.personal?.birthDate ? { birthDate: model.profile.personal.birthDate } : {}),
-      ...(model.profile.personal?.nationality?.[lang]
-        ? { nationality: { '@type': 'Country', name: model.profile.personal.nationality[lang] } }
-        : {}),
+      ...(nationality ? { nationality: { '@type': 'Country', name: nationality } } : {}),
       ...(sameAs.length ? { sameAs } : {}),
       ...(model.profile.location[lang]
         ? { address: { '@type': 'PostalAddress', addressCountry: model.profile.location[lang] } }

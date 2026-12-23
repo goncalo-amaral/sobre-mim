@@ -450,7 +450,13 @@ describe('dados pessoais', () => {
     await saveProfile({
       birthDate: '1990-06-15',
       birthDisplay: 'age',
-      nationality: { pt: 'Portuguesa', en: 'Portuguese' },
+      fields: [
+        {
+          id: 'pf-1',
+          label: { pt: 'Nacionalidade', en: 'Nationality' },
+          value: { pt: 'Portuguesa', en: 'Portuguese' },
+        },
+      ],
     });
     await request(env.app).post('/api/admin/publish').set(h).expect(200);
     let html = (await request(env.app).get('/')).text;
@@ -466,6 +472,62 @@ describe('dados pessoais', () => {
     await request(env.app).post('/api/admin/publish').set(h).expect(200);
     html = (await request(env.app).get('/')).text;
     expect(html).toContain('"birthDate":"1990-06-15"');
+  });
+
+  it('campos livres: atributo e valor obrigatórios em PT, ordem guardada e só nas línguas preenchidas', async () => {
+    const { buildSiteModel } = await import('@sm/shared/content.js');
+    const field = (id, label, value) => ({ id, label, value });
+    const bad = await saveProfile({ fields: [field('a', { pt: 'Disponibilidade' }, { pt: '' })] });
+    expect(bad.status).toBe(400);
+    expect(bad.body.details[0].path).toBe('personal.fields.0.value.pt');
+    const fields = [
+      field('b', { pt: 'Disponibilidade', en: 'Availability' }, { pt: 'Imediata', en: 'Now' }),
+      field('a', { pt: 'Carta de condução' }, { pt: 'Categoria B' }),
+    ];
+    const ok = await saveProfile({ fields });
+    expect(ok.status).toBe(200);
+    expect(ok.body.draft.personal.fields).toEqual(fields);
+    const model = buildSiteModel(env.store.getAll('draft'), []);
+    expect(model.profile.personal.fields.map((f) => f.id)).toEqual(['b', 'a']);
+    // O PDF muda com os campos.
+    const before = env.site.state().cv.pt;
+    await request(env.app)
+      .post('/api/admin/publish')
+      .set(await auth())
+      .expect(200);
+    expect(env.site.state().cv.pt).not.toBe(before);
+  });
+
+  it('dados antigos: nacionalidade e carta de condução passam a campos livres, ou saem se vazias', async () => {
+    const file = path.join(env.dataDir, 'profile.json');
+    const data = JSON.parse(await fs.readFile(file, 'utf8'));
+    delete data.draft.personal.fields;
+    delete data.published.personal.fields;
+    data.draft.personal.nationality = { pt: 'Portuguesa' };
+    data.published.personal.nationality = { pt: 'Portuguesa' };
+    data.draft.personal.drivingLicence = { pt: 'Categoria B', en: 'Category B' };
+    data.published.personal.drivingLicence = { pt: '', en: '' };
+    await fs.writeFile(file, JSON.stringify(data));
+    await env.store.reload();
+    const { draft, published } = env.store.getContent('profile');
+    const nationality = {
+      id: 'nacionalidade',
+      label: { pt: 'Nacionalidade' },
+      value: { pt: 'Portuguesa' },
+    };
+    expect(draft.personal.fields).toEqual([
+      nationality,
+      {
+        id: 'carta-de-conducao',
+        label: { pt: 'Carta de condução', en: 'Driving licence' },
+        value: { pt: 'Categoria B', en: 'Category B' },
+      },
+    ]);
+    expect(published.personal.fields).toEqual([nationality]);
+    for (const personal of [draft.personal, published.personal]) {
+      expect(personal).not.toHaveProperty('nationality');
+      expect(personal).not.toHaveProperty('drivingLicence');
+    }
   });
 
   it('telefone: formato validado e no JSON-LD', async () => {

@@ -37,7 +37,7 @@ export const sortableAccessibility = (ids, labelOf) => ({
   },
 });
 
-function Row({ id, index, count, onMove, children, label }) {
+function Row({ id, index, count, onMove, children, label, stacked }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
@@ -54,7 +54,12 @@ function Row({ id, index, count, onMove, children, label }) {
         zIndex: isDragging ? 5 : undefined,
       }}
     >
-      <Group wrap="nowrap" gap="xs" align="center">
+      <Group
+        wrap="nowrap"
+        gap="xs"
+        align="center"
+        className={stacked ? 'sortable-row--stacked' : undefined}
+      >
         <ActionIcon
           variant="subtle"
           color="gray"
@@ -65,8 +70,8 @@ function Row({ id, index, count, onMove, children, label }) {
         >
           <IconGripVertical size={18} />
         </ActionIcon>
-        <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
-        <Group gap={2} wrap="nowrap">
+        <div className="sortable-row__content">{children}</div>
+        <Group gap={2} wrap="nowrap" className="sortable-row__move">
           <ActionIcon
             variant="subtle"
             aria-label={`Subir ${label}`}
@@ -92,10 +97,19 @@ function Row({ id, index, count, onMove, children, label }) {
 }
 
 /**
+ * `stacked`: no telemóvel, o conteúdo fica por baixo dos botões, a toda a largura.
  * @param {{ items: any[], getId?: (x:any)=>string, getLabel: (x:any)=>string,
- *           onChange: (items:any[])=>void, renderItem: (x:any, i:number)=>any }} props
+ *           onChange: (items:any[])=>void, renderItem: (x:any, i:number)=>any,
+ *           stacked?: boolean }} props
  */
-export function SortableList({ items, getId = (x) => x.id, getLabel, onChange, renderItem }) {
+export function SortableList({
+  items,
+  getId = (x) => x.id,
+  getLabel,
+  onChange,
+  renderItem,
+  stacked,
+}) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
@@ -123,6 +137,7 @@ export function SortableList({ items, getId = (x) => x.id, getLabel, onChange, r
               count={items.length}
               onMove={move}
               label={getLabel(item)}
+              stacked={stacked}
             >
               {renderItem(item, i)}
             </Row>

@@ -123,8 +123,9 @@ export async function renderCvPdf(model, lang, file, mediaDir, appOrigin) {
   const facts = [
     p.age != null && `${t.age}: ${p.age} ${t.years}`,
     p.birthDate && `${t.birthDate}: ${formatDate(p.birthDate, lang)}`,
-    p.nationality?.[lang] && `${t.nationality}: ${p.nationality[lang]}`,
-    p.drivingLicence?.[lang] && `${t.drivingLicence}: ${p.drivingLicence[lang]}`,
+    ...(p.fields ?? []).map(
+      (f) => f.label[lang] && f.value[lang] && `${f.label[lang]}: ${f.value[lang]}`,
+    ),
   ].filter(Boolean);
   if (facts.length) {
     doc

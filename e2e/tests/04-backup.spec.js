@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { openAdmin } from './helpers.js';
+import { answerConfirm, openAdmin } from './helpers.js';
 
 test('exportar e voltar a importar o backup', async ({ page }) => {
   await openAdmin(page, '/admin/backup');
@@ -12,18 +12,26 @@ test('exportar e voltar a importar o backup', async ({ page }) => {
   const file = await download.path();
   expect(fs.statSync(file).size).toBeGreaterThan(500);
 
-  page.once('dialog', (d) => d.accept());
   await page.locator('input[type="file"]').setInputFiles(file);
+  await page.getByRole('dialog', { name: 'Importar backup?' }).waitFor();
+  await page.screenshot({
+    path: 'screenshots/admin-confirmar-backup-desktop-light.png',
+    animations: 'disabled',
+  });
+  await answerConfirm(page, 'Importar backup?', 'Cancelar');
+  // Depois de cancelar, o mesmo ficheiro pode ser escolhido outra vez.
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await answerConfirm(page, 'Importar backup?', 'Importar e substituir');
   await expect(page.getByText('Backup importado')).toBeVisible();
 });
 
 test('importar um ficheiro inválido não muda nada', async ({ page }) => {
   await openAdmin(page, '/admin/backup');
-  page.once('dialog', (d) => d.accept());
   await page.locator('input[type="file"]').setInputFiles({
     name: 'falso.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from('isto não é um zip'),
   });
+  await answerConfirm(page, 'Importar backup?', 'Importar e substituir');
   await expect(page.getByText(/Backup inválido/)).toBeVisible();
 });

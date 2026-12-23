@@ -13,12 +13,14 @@ import {
 import { IconMail, IconMailOpened, IconTrash } from '@tabler/icons-react';
 import { api } from '../api.js';
 import { reportError } from '../ContentContext.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 
 const fmt = (iso) =>
   new Date(iso).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function MessagesPage() {
   const [items, setItems] = useState(null);
+  const ask = useConfirm();
   useEffect(() => {
     api.get('/messages').then(setItems).catch(reportError);
   }, []);
@@ -33,7 +35,13 @@ export function MessagesPage() {
   }
 
   async function remove(m) {
-    if (!confirm(`Apagar a mensagem de ${m.name}?`)) return;
+    const ok = await ask({
+      title: 'Apagar mensagem?',
+      message: `A mensagem de ${m.name} é apagada de vez.`,
+      confirmLabel: 'Apagar',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.del(`/messages/${m.id}`);
       setItems((l) => l.filter((x) => x.id !== m.id));

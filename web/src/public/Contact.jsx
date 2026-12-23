@@ -47,6 +47,8 @@ export function Contact({ model, lang, preview }) {
   const field = (name) => ({
     id: `${id}-${name}`,
     name,
+    // Mensagem mostrada por baixo do campo (enhance.js); sem JS, valida o próprio browser.
+    'data-invalid': f.invalid[name],
     'aria-invalid': errors[name] ? true : undefined,
     'aria-describedby': errors[name] ? `${id}-${name}-err` : undefined,
   });
@@ -66,6 +68,7 @@ export function Contact({ model, lang, preview }) {
       <form
         className="card contact__form"
         onSubmit={onSubmit}
+        noValidate={preview}
         data-send={f.send}
         data-sending={f.sending}
         data-sent={f.sent}

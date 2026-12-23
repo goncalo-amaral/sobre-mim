@@ -127,16 +127,71 @@ const birthDate = z.union([
     }, 'Data inválida'),
 ]);
 
+/** Campo livre dos dados pessoais: um atributo e o seu valor (ex.: Carta de condução → Categoria B). */
+export const PersonalFieldSchema = z
+  .object({ id, label: localized(40), value: localized(120) })
+  .strict()
+  .superRefine((f, ctx) => {
+    for (const key of ['label', 'value']) {
+      if (!f[key].pt) ctx.addIssue({ code: 'custom', path: [key, 'pt'], message: 'Obrigatório' });
+    }
+  });
+
+/**
+ * Até 2026-12-23 a nacionalidade e a carta de condução eram campos fixos. Nos dados, backups e versões do histórico
+ * que ainda os têm, passam a campos livres (os primeiros) se estiverem preenchidos em português; senão saem.
+ */
+const OLD_PERSONAL_FIELDS = {
+  nationality: {
+    id: 'nacionalidade',
+    label: {
+      pt: 'Nacionalidade',
+      en: 'Nationality',
+      es: 'Nacionalidad',
+      fr: 'Nationalité',
+      de: 'Staatsangehörigkeit',
+      it: 'Nazionalità',
+    },
+  },
+  drivingLicence: {
+    id: 'carta-de-conducao',
+    label: {
+      pt: 'Carta de condução',
+      en: 'Driving licence',
+      es: 'Permiso de conducir',
+      fr: 'Permis de conduire',
+      de: 'Führerschein',
+      it: 'Patente di guida',
+    },
+  },
+};
+function migratePersonal(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const { nationality, drivingLicence, ...rest } = raw;
+  const old = Object.entries({ nationality, drivingLicence })
+    .filter(([, value]) => value?.pt)
+    .map(([key, value]) => {
+      const { id: fieldId, label } = OLD_PERSONAL_FIELDS[key];
+      const filled = LANGS.filter((l) => value[l]);
+      return { id: fieldId, label: Object.fromEntries(filled.map((l) => [l, label[l]])), value };
+    });
+  if (!old.length) return rest;
+  return { ...rest, fields: [...old, ...(Array.isArray(rest.fields) ? rest.fields : [])] };
+}
+
 /** Dados pessoais opcionais (campo acrescentado depois: em falta = nada preenchido). */
-export const PersonalSchema = z
-  .object({
-    birthDate: birthDate.default(''),
-    /** 'hidden': não aparece; 'age': só a idade (a data nunca sai do servidor); 'date': a data. */
-    birthDisplay: z.enum(BIRTH_DISPLAY).default('hidden'),
-    nationality: localized(60).default({ pt: '' }),
-    drivingLicence: localized(60).default({ pt: '' }),
-  })
-  .strict();
+export const PersonalSchema = z.preprocess(
+  migratePersonal,
+  z
+    .object({
+      birthDate: birthDate.default(''),
+      /** 'hidden': não aparece; 'age': só a idade (a data nunca sai do servidor); 'date': a data. */
+      birthDisplay: z.enum(BIRTH_DISPLAY).default('hidden'),
+      /** Campos livres, pela ordem em que aparecem. */
+      fields: z.array(PersonalFieldSchema).max(20).default([]),
+    })
+    .strict(),
+);
 
 export const ProfileSchema = z
   .object({
@@ -152,8 +207,7 @@ export const ProfileSchema = z
     personal: PersonalSchema.default({
       birthDate: '',
       birthDisplay: 'hidden',
-      nationality: { pt: '' },
-      drivingLicence: { pt: '' },
+      fields: [],
     }),
   })
   .strict()

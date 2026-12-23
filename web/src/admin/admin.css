@@ -41,6 +41,27 @@ body {
   touch-action: none;
 }
 
+.sortable-row__content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Linhas com vários campos: no telemóvel, os campos ficam por baixo dos botões, a toda a largura. */
+@media (max-width: 48em) {
+  .sortable-row--stacked {
+    flex-wrap: wrap;
+  }
+
+  .sortable-row--stacked > .sortable-row__content {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .sortable-row--stacked > .sortable-row__move {
+    margin-left: auto;
+  }
+}
+
 /* Etiquetas que se arrastam (toque longo no telemóvel; um toque curto continua a deslizar o ecrã). */
 .sortable-tag {
   cursor: grab;

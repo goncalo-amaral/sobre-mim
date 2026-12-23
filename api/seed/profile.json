@@ -27,8 +27,7 @@
     "personal": {
       "birthDate": "",
       "birthDisplay": "hidden",
-      "nationality": { "pt": "", "en": "" },
-      "drivingLicence": { "pt": "", "en": "" }
+      "fields": []
     }
   },
   "published": {
@@ -55,8 +54,7 @@
     "personal": {
       "birthDate": "",
       "birthDisplay": "hidden",
-      "nationality": { "pt": "", "en": "" },
-      "drivingLicence": { "pt": "", "en": "" }
+      "fields": []
     }
   }
 }

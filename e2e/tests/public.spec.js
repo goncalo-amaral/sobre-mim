@@ -117,6 +117,46 @@ test.describe('site público', () => {
 });
 
 test.describe('contacto', () => {
+  test('campos inválidos: mensagens do site, na língua da página, sem enviar', async ({
+    page,
+  }, info) => {
+    let sent = 0;
+    page.on('request', (r) => {
+      if (r.url().includes('/api/public/contact')) sent += 1;
+    });
+    for (const [path, send, texts] of [
+      [
+        '/',
+        'Enviar mensagem',
+        ['Indica o teu nome.', /^Indica um email válido/, /pelo menos 10 caracteres/],
+      ],
+      [
+        '/en/',
+        'Send message',
+        ['Please enter your name.', /^Please enter a valid email/, /at least 10 characters/],
+      ],
+    ]) {
+      await page.goto(path);
+      const form = page.locator('form.contact__form');
+      const errors = form.locator('.field__error');
+      const email = form.locator('[name="email"]');
+      // Só espaços não contam, e um@dois não chega para email.
+      await form.locator('[name="message"]').fill('            ');
+      await email.fill('um@dois');
+      await form.getByRole('button', { name: send }).click();
+      await expect(errors).toHaveText(texts);
+      await expect(form.locator('[name="name"]')).toBeFocused();
+      await expect(email).toHaveAccessibleDescription(texts[1]);
+      if (path === '/')
+        await form.screenshot({ path: `screenshots/site-contacto-erros-${info.project.name}.png` });
+      // A mensagem sai assim que o campo fica bem.
+      await email.fill('visitante@example.test');
+      await expect(errors).toHaveText([texts[0], texts[2]]);
+      await expect(email).not.toHaveAttribute('aria-invalid');
+    }
+    expect(sent).toBe(0);
+  });
+
   test('envia uma mensagem', async ({ page }, info) => {
     // O rate limit é por IP (todos os testes saem do mesmo): só num projeto.
     test.skip(info.project.name !== 'public-chromium-desktop');

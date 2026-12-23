@@ -6,6 +6,7 @@ import { CONTENT_DOMAINS } from '@sm/shared/schema.js';
 import { api } from '../api.js';
 import { useContent, reportError } from '../ContentContext.jsx';
 import { DOMAIN_LABELS } from '../Layout.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 
 const stampToDate = (id) =>
   new Date(
@@ -33,6 +34,7 @@ const ACTIONS = {
 
 export function HistoryPage() {
   const { state, reload } = useContent();
+  const ask = useConfirm();
   const [domain, setDomain] = useState('profile');
   const [versions, setVersions] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -55,7 +57,12 @@ export function HistoryPage() {
   }, [state]);
 
   async function restore(id) {
-    if (!confirm('Repor esta versão no rascunho? (o publicado só muda quando publicares)')) return;
+    const ok = await ask({
+      title: 'Repor esta versão?',
+      message: `O rascunho de «${DOMAIN_LABELS[domain]}» passa a ser a versão de ${fmt(stampToDate(id))}. O site só muda quando publicares.`,
+      confirmLabel: 'Repor',
+    });
+    if (!ok) return;
     try {
       await api.post(`/history/${domain}/${id}/restore`, { version: state.versions[domain] });
       await reload();

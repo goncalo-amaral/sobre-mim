@@ -67,30 +67,49 @@ function initContact() {
     span.textContent = text;
     status.append(span);
   };
-  const clearErrors = () => {
-    form.querySelectorAll('.field__error').forEach((p) => p.remove());
-    form.querySelectorAll('[aria-invalid]').forEach((el) => {
-      el.removeAttribute('aria-invalid');
-      el.removeAttribute('aria-describedby');
+  const fields = [...form.querySelectorAll('[data-invalid]')];
+  const clearError = (input) => {
+    if (!input.hasAttribute('aria-invalid')) return;
+    document.getElementById(`${input.id}-err`)?.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  };
+  /** Mostra a mensagem por baixo de cada campo e põe o foco no primeiro. */
+  const showErrors = (invalid) => {
+    for (const input of invalid) {
+      const p = document.createElement('p');
+      p.className = 'field__error';
+      p.id = `${input.id}-err`;
+      p.textContent = input.dataset.invalid;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', p.id);
+      input.after(p);
+    }
+    invalid[0]?.focus();
+  };
+  // As mesmas regras do servidor (ContactInputSchema), que volta sempre a validar.
+  const isValid = (input) => {
+    const value = input.value.trim();
+    if (input.type === 'email')
+      return !input.validity.typeMismatch && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    return value.length >= input.minLength;
+  };
+
+  // Com JS, as mensagens são as do site (na língua da página) e não os balões do browser.
+  form.noValidate = true;
+  for (const input of fields) {
+    input.addEventListener('input', () => {
+      if (isValid(input)) clearError(input);
     });
-  };
-  const showError = (name, text) => {
-    const input = form.elements.namedItem(name);
-    if (!input || !input.id) return;
-    const p = document.createElement('p');
-    p.className = 'field__error';
-    p.id = `${input.id}-err`;
-    p.textContent = text;
-    input.setAttribute('aria-invalid', 'true');
-    input.setAttribute('aria-describedby', p.id);
-    input.after(p);
-  };
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    clearErrors();
+    fields.forEach(clearError);
     setStatus('', '');
+    const invalid = fields.filter((input) => !isValid(input));
+    if (invalid.length) return showErrors(invalid);
+    const data = Object.fromEntries(new FormData(form));
     button.disabled = true;
     button.textContent = msg.sending;
     try {
@@ -110,10 +129,10 @@ function initContact() {
         setStatus('bad', msg.tooMany);
       } else {
         const body = await res.json().catch(() => ({}));
-        if (res.status === 400 && Array.isArray(body.details)) {
-          for (const d of body.details) showError(d.path, d.message);
-        }
-        setStatus('bad', msg.error);
+        const paths = res.status === 400 && Array.isArray(body.details) ? body.details : [];
+        const refused = fields.filter((input) => paths.some((d) => d.path === input.name));
+        if (refused.length) showErrors(refused);
+        else setStatus('bad', msg.error);
       }
     } catch {
       setStatus('bad', msg.error);

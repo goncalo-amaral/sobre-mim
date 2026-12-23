@@ -97,19 +97,17 @@ function Location({ model, lang }) {
   );
 }
 
-/** Dados pessoais escolhidos para mostrar (idade ou data de nascimento, nacionalidade, carta). */
+/** Dados pessoais escolhidos para mostrar (idade ou data de nascimento, campos livres). */
 export function personalFacts(model, lang) {
   const t = UI[lang];
   const p = model.profile.personal ?? {};
   return [
     p.age != null && { key: 'age', label: t.age, value: `${p.age} ${t.years}` },
     p.birthDate && { key: 'birth', label: t.birthDate, value: formatDate(p.birthDate, lang) },
-    p.nationality?.[lang] && { key: 'nat', label: t.nationality, value: p.nationality[lang] },
-    p.drivingLicence?.[lang] && {
-      key: 'licence',
-      label: t.drivingLicence,
-      value: p.drivingLicence[lang],
-    },
+    ...(p.fields ?? []).map(
+      (f) =>
+        f.label[lang] && f.value[lang] && { key: f.id, label: f.label[lang], value: f.value[lang] },
+    ),
   ].filter(Boolean);
 }
 

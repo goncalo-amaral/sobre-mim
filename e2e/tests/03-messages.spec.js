@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openAdmin } from './helpers.js';
+import { answerConfirm, openAdmin } from './helpers.js';
 
 test('mensagens do formulário: por ler, ler, apagar', async ({ page, request }) => {
   // Mensagem enviada como um visitante (API pública, com o tempo mínimo).
@@ -23,7 +23,10 @@ test('mensagens do formulário: por ler, ler, apagar', async ({ page, request })
   await msg.getByRole('button', { name: /Pessoa Teste/ }).click();
   await expect(msg.getByText('Mensagem enviada pelo teste E2E')).toBeVisible();
   await expect(msg.getByText('nova')).toHaveCount(0);
-  page.once('dialog', (d) => d.accept());
   await msg.getByRole('button', { name: 'Apagar mensagem' }).click();
+  await answerConfirm(page, 'Apagar mensagem?', 'Cancelar');
+  await expect(msg).toBeVisible();
+  await msg.getByRole('button', { name: 'Apagar mensagem' }).click();
+  await answerConfirm(page, 'Apagar mensagem?', 'Apagar');
   await expect(page.getByTestId('message').filter({ hasText: 'Pessoa Teste' })).toHaveCount(0);
 });

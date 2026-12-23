@@ -1,6 +1,7 @@
 import { RouterProvider, createBrowserRouter, Navigate } from 'react-router-dom';
 import { ContentProvider } from './ContentContext.jsx';
 import { Layout } from './Layout.jsx';
+import { ConfirmProvider } from './components/Confirm.jsx';
 import { Dashboard } from './pages/Dashboard.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { ListPage } from './pages/ListPage.jsx';
@@ -44,7 +45,9 @@ const router = createBrowserRouter(
 export function App() {
   return (
     <ContentProvider>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </ContentProvider>
   );
 }

@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, FileButton, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { IconDownload, IconUpload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { api } from '../api.js';
 import { useContent, reportError } from '../ContentContext.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 
 const MAX = 90 * 1024 * 1024;
 
 export function BackupPage() {
   const { reload } = useContent();
   const [busy, setBusy] = useState(null);
+  const ask = useConfirm();
+  const resetFile = useRef(null);
 
   async function download() {
     setBusy('export');
@@ -34,16 +37,18 @@ export function BackupPage() {
 
   async function restore(file) {
     if (!file) return;
+    resetFile.current?.(); // para se poder escolher outra vez o mesmo ficheiro
     if (file.size > MAX) {
       notifications.show({ color: 'red', message: 'O ficheiro tem mais de 90 MB.' });
       return;
     }
-    if (
-      !confirm(
-        'Importar este backup substitui TODOS os dados atuais (é guardada uma cópia antes). Continuar?',
-      )
-    )
-      return;
+    const ok = await ask({
+      title: 'Importar backup?',
+      message: `«${file.name}» substitui TODOS os dados atuais: conteúdo, imagens e mensagens. É guardada uma cópia antes.`,
+      confirmLabel: 'Importar e substituir',
+      danger: true,
+    });
+    if (!ok) return;
     setBusy('import');
     try {
       const out = await api.upload('/backup/import', file);
@@ -92,7 +97,7 @@ export function BackupPage() {
           A importação substitui tudo, incluindo as mensagens recebidas depois da exportação.
         </Alert>
         <Group>
-          <FileButton accept="application/zip,.zip" onChange={restore}>
+          <FileButton resetRef={resetFile} accept="application/zip,.zip" onChange={restore}>
             {(props) => (
               <Button
                 {...props}

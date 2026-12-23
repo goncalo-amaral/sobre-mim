@@ -38,6 +38,8 @@ export default [
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'no-unused-vars': unused,
+      // Confirmações do painel: useConfirm() (janela do Mantine), nunca o confirm() do browser.
+      'no-alert': 'error',
     },
   },
   {

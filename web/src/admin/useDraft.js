@@ -38,6 +38,18 @@ export function useDraft(domain) {
       changed && currentLocation.pathname !== nextLocation.pathname,
   );
 
+  // Com erros à vista, volta a validar a cada alteração: um erro desaparece quando é corrigido e
+  // acompanha o seu item se a ordem mudar.
+  const setValue = useCallback(
+    (next) => {
+      setLocal(next);
+      setErrors((prev) =>
+        Object.keys(prev).length ? errorMap(validate(CONTENT_SCHEMAS[domain], next).errors) : prev,
+      );
+    },
+    [domain],
+  );
+
   const save = useCallback(async () => {
     const checked = validate(CONTENT_SCHEMAS[domain], local);
     if (!checked.success) {
@@ -53,12 +65,15 @@ export function useDraft(domain) {
 
   return {
     value: local,
-    setValue: setLocal,
+    setValue,
     errors,
     changed,
     saving,
     save,
-    reset: () => setLocal(saved),
+    reset: () => {
+      setLocal(saved);
+      setErrors({});
+    },
     discardDraft: () => discard(domain),
     isDirty: state.dirty.includes(domain),
     blocker,
