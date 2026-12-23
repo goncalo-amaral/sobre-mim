@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import request from 'supertest';
 import sharp from 'sharp';
-import { auth, setup, token } from './helpers.js';
+import { createApp } from '../src/app.js';
+import { createServices } from '../src/services/index.js';
+import { auth, keySet, setup, token } from './helpers.js';
 
 let env;
 beforeEach(async () => {
@@ -828,6 +830,24 @@ describe('páginas públicas e cabeçalhos', () => {
 
     await setMode('generated');
     expect((await request(env.app).get(`/cv/${before.pt}`)).status).toBe(200);
+  });
+
+  it('CV continua disponível depois de reiniciar sem mudanças (páginas reaproveitadas)', async () => {
+    const before = env.site.state();
+    const services = createServices({ config: env.config, store: env.store });
+    await services.site.ensure();
+    await services.status.load();
+    const app = createApp({
+      config: env.config,
+      store: env.store,
+      ...services,
+      keySet,
+      log: false,
+    });
+    expect(services.site.state()).toEqual(before);
+    for (const name of Object.values(before.cv)) {
+      expect((await request(app).get(`/cv/${name}`)).status).toBe(200);
+    }
   });
 
   it('imagem OG gerada (1200×630)', async () => {

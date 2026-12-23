@@ -250,6 +250,14 @@ export function createSite({ store, appOrigin, clientDir, ssrEntry, renderer, ex
     ) {
       return generate();
     }
+    // Os PDF do CV são servidos a partir de um registo em memória, que um reinício apaga: refaz-se aqui.
+    // Se os nomes já não forem os das páginas guardadas, gera tudo outra vez.
+    if (extras) {
+      const more = await extras(buildSiteModel(store.getAll('published'), store.getMedia().items));
+      const same =
+        JSON.stringify([more.cv ?? {}, more.og ?? null]) === JSON.stringify([prev.cv, prev.og]);
+      if (!same) return generate();
+    }
     state = prev;
     for (const lang of langs)
       pages[lang] = await fs.readFile(path.join(dir, `${lang}.html`), 'utf8');
