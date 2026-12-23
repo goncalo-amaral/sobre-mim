@@ -238,20 +238,28 @@ export function SettingsPage() {
         </Title>
         <Text size="sm" c="dimmed" mb="sm">
           Por omissão, o PDF é gerado a partir dos dados do site ao publicar. Podes enviar um PDF
-          teu para cada língua.
+          teu para cada língua, ou ocultá-lo: o botão de descarregar sai do site e o ficheiro deixa
+          de estar disponível.
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           {langs.map((lang) => (
             <Stack key={lang} gap="xs">
               <Text fw={600}>{LANG_NAME_PT[lang]}</Text>
               <SegmentedControl
+                aria-label={`CV em PDF: ${LANG_NAME_PT[lang]}`}
                 value={cvOf(lang).mode}
                 onChange={(mode) => set({ cv: { ...s.cv, [lang]: { ...cvOf(lang), mode } } })}
                 data={[
                   { value: 'generated', label: 'Gerado' },
                   { value: 'uploaded', label: 'PDF enviado' },
+                  { value: 'hidden', label: 'Oculto' },
                 ]}
               />
+              {cvOf(lang).mode === 'hidden' && (
+                <Text size="xs" c="dimmed">
+                  Sem CV para descarregar nesta língua.
+                </Text>
+              )}
               {cvOf(lang).mode === 'uploaded' && (
                 <Group gap="xs">
                   <FileButton accept="application/pdf" onChange={(f) => uploadCv(lang, f)}>

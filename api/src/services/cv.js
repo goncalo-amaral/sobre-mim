@@ -2,7 +2,7 @@
  * CV em PDF, um por língua ativa, gerado a partir do conteúdo publicado com o pdfkit (sem Chromium).
  * É gerado ao publicar e guardado em data/generated/cv/ com um hash no nome
  * (a Cloudflare guarda PDF em cache no browser; um nome novo garante a versão atual).
- * Se nas configurações estiver escolhido um PDF enviado, é esse que é servido.
+ * Se nas configurações estiver escolhido um PDF enviado, é esse que é servido; se estiver oculto, não há nenhum.
  */
 import fs from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
@@ -315,7 +315,7 @@ export function createCv({ store, appOrigin }) {
   /** Nome público → caminho do ficheiro. */
   let current = {};
 
-  /** Gera (ou aponta para o enviado) os PDF de cada língua ativa. Devolve { pt, en, … } com os nomes públicos. */
+  /** Gera (ou aponta para o enviado) os PDF de cada língua ativa. Devolve { pt, en, … } com os nomes públicos (null = oculto). */
   async function build(model) {
     await fs.mkdir(dir, { recursive: true, mode: 0o750 });
     const settings = store.getAll('published').settings;
@@ -324,6 +324,10 @@ export function createCv({ store, appOrigin }) {
     const next = {};
     for (const lang of model.langs) {
       const cfg = settings.cv[lang];
+      if (cfg.mode === 'hidden') {
+        out[lang] = null;
+        continue;
+      }
       if (cfg.mode === 'uploaded' && cfg.file) {
         const id = cfg.file.match(/-([a-f0-9]{16})\.pdf$/)[1];
         const name = `${slug}-cv-${lang}-${id}.pdf`;

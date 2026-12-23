@@ -30,7 +30,7 @@ Não há Node.js no servidor: tudo corre em containers.
   geradas versões WebP de 320 a 1600 px, com um id novo a cada envio (`/media/<id>-<largura>.webp`, cache longa).
 - **CV.** O PDF é gerado com o `pdfkit` em PT e EN, ao publicar. O nome leva um hash
   (`/cv/goncalo-amaral-cv-pt-<hash>.pdf`) e os nomes antigos redirecionam para o atual. Em *Configurações* dá para
-  usar um PDF enviado.
+  usar um PDF enviado ou ocultar o CV, por língua (sem botão no site e com 404 em `/cv/`).
 - **Tema claro/escuro.** Por omissão segue o sistema. A escolha manual fica no cookie `theme` e o servidor põe
   `data-theme` no HTML, por isso não há script inline nem flash. O login do Keycloak segue sempre o sistema.
 - **Contacto.** O formulário tem honeypot, tempo mínimo de 3 s e limites de 5 mensagens por IP a cada 15 min e de 60

@@ -285,8 +285,9 @@ export const SectionSettingSchema = z
 
 export const CvSettingSchema = z
   .object({
-    /** 'generated': PDF gerado dos dados; 'uploaded': PDF enviado no painel de administração. */
-    mode: z.enum(['generated', 'uploaded']),
+    /** 'generated': PDF gerado dos dados; 'uploaded': PDF enviado no painel de administração;
+     *  'hidden': sem CV (nem botão no site nem ficheiro em /cv/). */
+    mode: z.enum(['generated', 'uploaded', 'hidden']),
     file: z
       .string()
       .regex(new RegExp(`^cv-(${LANGS.join('|')})-[a-f0-9]{16}\\.pdf$`))

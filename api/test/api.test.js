@@ -807,6 +807,29 @@ describe('páginas públicas e cabeçalhos', () => {
     expect(old.headers.location).toBe(`/cv/${state.cv.pt}`);
   });
 
+  it('CV oculto numa língua: sem ficheiro; a outra mantém-se; volta a gerar', async () => {
+    const h = await auth();
+    const before = env.site.state().cv;
+    const setMode = async (mode) => {
+      const { body } = await request(env.app).get('/api/admin/content/settings').set(h);
+      const draft = { ...body.draft, cv: { ...body.draft.cv, pt: { mode, file: null } } };
+      await request(env.app)
+        .put('/api/admin/content/settings')
+        .set(h)
+        .send({ version: body.version, draft })
+        .expect(200);
+      await request(env.app).post('/api/admin/publish').set(h).expect(200);
+    };
+
+    await setMode('hidden');
+    expect(env.site.state().cv).toMatchObject({ pt: null, en: before.en });
+    expect((await request(env.app).get(`/cv/${before.pt}`)).status).toBe(404);
+    expect((await request(env.app).get(`/cv/${before.en}`)).status).toBe(200);
+
+    await setMode('generated');
+    expect((await request(env.app).get(`/cv/${before.pt}`)).status).toBe(200);
+  });
+
   it('imagem OG gerada (1200×630)', async () => {
     const { og } = env.site.state();
     const res = await request(env.app).get(`/${og}`).buffer(true);
