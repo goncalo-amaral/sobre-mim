@@ -22,6 +22,21 @@ import { CSS } from '@dnd-kit/utilities';
 import { ActionIcon, Group, Paper, Stack } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
 
+/** Instruções e anúncios em português para leitores de ecrã. */
+export const sortableAccessibility = (ids, labelOf) => ({
+  screenReaderInstructions: {
+    draggable:
+      'Para mover, carrega em espaço, usa as setas e carrega outra vez em espaço para largar. Escape cancela.',
+  },
+  announcements: {
+    onDragStart: ({ active }) => `A mover ${labelOf(active.id)}.`,
+    onDragOver: ({ over }) => (over ? `Posição ${ids.indexOf(over.id) + 1} de ${ids.length}.` : ''),
+    onDragEnd: ({ over }) =>
+      over ? `Largado na posição ${ids.indexOf(over.id) + 1}.` : 'Largado.',
+    onDragCancel: () => 'Cancelado.',
+  },
+});
+
 function Row({ id, index, count, onMove, children, label }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
@@ -96,20 +111,7 @@ export function SortableList({ items, getId = (x) => x.id, getLabel, onChange, r
       onDragEnd={({ active, over }) => {
         if (over && active.id !== over.id) move(ids.indexOf(active.id), ids.indexOf(over.id));
       }}
-      accessibility={{
-        screenReaderInstructions: {
-          draggable:
-            'Para mover, carrega em espaço, usa as setas e carrega outra vez em espaço para largar. Escape cancela.',
-        },
-        announcements: {
-          onDragStart: ({ active }) => `A mover ${getLabel(items[ids.indexOf(active.id)])}.`,
-          onDragOver: ({ over }) =>
-            over ? `Posição ${ids.indexOf(over.id) + 1} de ${ids.length}.` : '',
-          onDragEnd: ({ over }) =>
-            over ? `Largado na posição ${ids.indexOf(over.id) + 1}.` : 'Largado.',
-          onDragCancel: () => 'Cancelado.',
-        },
-      }}
+      accessibility={sortableAccessibility(ids, (id) => getLabel(items[ids.indexOf(id)]))}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <Stack gap="xs">

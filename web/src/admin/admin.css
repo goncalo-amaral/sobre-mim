@@ -41,6 +41,20 @@ body {
   touch-action: none;
 }
 
+/* Etiquetas que se arrastam (toque longo no telemóvel; um toque curto continua a deslizar o ecrã). */
+.sortable-tag {
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sortable-tag:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
 /* ---------------------------------------------------------------------------- Telemóvel e tablet */
 
 /* Campos com 16px: com menos, o Safari do iPhone aproxima o ecrã ao tocar num campo. */

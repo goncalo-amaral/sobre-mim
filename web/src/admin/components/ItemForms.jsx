@@ -1,14 +1,5 @@
 /** Formulários de um item de cada lista (o item é editado numa janela e aplicado à lista). */
-import {
-  Group,
-  Select,
-  Stack,
-  TagsInput,
-  TextInput,
-  Button,
-  Paper,
-  SimpleGrid,
-} from '@mantine/core';
+import { Group, Select, Stack, TextInput, Button, Paper, SimpleGrid } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { CEFR_LEVELS } from '@sm/shared/schema.js';
 import {
@@ -18,6 +9,7 @@ import {
   MonthInput,
   RemoveButton,
 } from './Fields.jsx';
+import { SortableTags } from './SortableTags.jsx';
 
 const L = () => ({ pt: '', en: '' });
 
@@ -86,13 +78,10 @@ export function ExperienceForm({ item, set, errors, media, onUploaded }) {
         errors={errors}
         onChange={(description) => set({ description })}
       />
-      <TagsInput
+      <SortableTags
         label="Tecnologias"
-        description="Enter para acrescentar"
         value={item.technologies}
         onChange={(technologies) => set({ technologies })}
-        maxTags={30}
-        clearable
       />
     </Stack>
   );
@@ -240,12 +229,10 @@ export function ProjectForm({ item, set, errors, media, onUploaded }) {
         error={errors.image}
         onChange={(image) => set({ image })}
       />
-      <TagsInput
+      <SortableTags
         label="Tecnologias"
         value={item.technologies}
         onChange={(technologies) => set({ technologies })}
-        maxTags={30}
-        clearable
       />
       <Stack gap="xs">
         {links.map((l, i) => (

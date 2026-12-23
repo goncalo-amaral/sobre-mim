@@ -11,6 +11,39 @@ test('acrescentar, reordenar e esconder experiência', async ({ page, context })
   await dialog.getByLabel('Início').fill('2018-01');
   await dialog.getByRole('button', { name: 'Atual' }).click();
   await dialog.getByLabel('Fim').fill('2019-06');
+
+  // Tecnologias: escrever, arrastar com o rato e mover com o teclado.
+  const techs = dialog.getByRole('textbox', { name: 'Tecnologias' });
+  for (const t of ['Linux', 'Docker', 'Ansible']) {
+    await techs.fill(t);
+    await techs.press('Enter');
+  }
+  const tags = dialog.locator('.sortable-tag');
+  await expect(tags).toHaveText(['Linux', 'Docker', 'Ansible']);
+  await tags.first().scrollIntoViewIfNeeded();
+  const from = await tags.nth(2).boundingBox();
+  const to = await tags.nth(0).boundingBox();
+  await page.mouse.move(from.x + 12, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 12, to.y + to.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(tags).toHaveText(['Ansible', 'Linux', 'Docker']);
+  await tags.nth(2).focus();
+  await page.keyboard.press('Space');
+  await expect(tags.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('Posição 2 de 3.')).toBeAttached();
+  await page.keyboard.press('Space');
+  await expect(tags).toHaveText(['Ansible', 'Docker', 'Linux']);
+  // Escape a meio cancela só o movimento; a janela fica aberta.
+  await tags.first().focus();
+  await page.keyboard.press('Space');
+  await expect(tags.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(tags.first()).not.toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog).toBeVisible();
+  await expect(tags).toHaveText(['Ansible', 'Docker', 'Linux']);
+  await page.screenshot({ path: 'screenshots/admin-tecnologias-desktop-light.png' });
   await dialog.getByRole('button', { name: 'Aplicar' }).click();
 
   const row = page.getByText('Cargo E2E — Empresa E2E');
@@ -29,6 +62,11 @@ test('acrescentar, reordenar e esconder experiência', async ({ page, context })
   await pub.goto('/');
   const items = pub.locator('.timeline__item .card__title');
   await expect(items.first()).toHaveText('Cargo E2E');
+  await expect(pub.locator('.timeline__item').first().locator('.tags li')).toHaveText([
+    'Ansible',
+    'Docker',
+    'Linux',
+  ]);
   await expect(pub.getByText('Técnico de Informática')).toHaveCount(0);
 });
 
