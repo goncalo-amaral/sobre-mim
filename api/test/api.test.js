@@ -280,6 +280,13 @@ describe('design e logótipos', () => {
     expect([crop.body.width, crop.body.height]).toEqual([160, 200]);
     expect(crop.body.alt).toEqual({ pt: 'Foto', en: 'Photo' });
     expect(crop.body.originalName).toBe('f - recorte');
+    // O recorte sabe qual é a original, também num recorte de um recorte.
+    expect(crop.body.source).toBe(up.body.id);
+    const again = await request(env.app)
+      .post(`/api/admin/media/${crop.body.id}/crop`)
+      .set(h)
+      .send({ x: 0, y: 0, width: 1, height: 0.5 });
+    expect(again.body.source).toBe(up.body.id);
     const file = path.join(env.store.paths.media, `${crop.body.id}-160.webp`);
     expect((await sharp(file).metadata()).height).toBe(200);
     // A original continua na biblioteca.
@@ -293,6 +300,24 @@ describe('design e logótipos', () => {
     expect((await send(up.body.id, { x: 0, y: 0, width: 1 })).status).toBe(400);
     expect((await send('0123456789abcdef', { x: 0, y: 0, width: 1, height: 1 })).status).toBe(404);
     expect((await request(env.app).post(`/api/admin/media/${up.body.id}/crop`)).status).toBe(401);
+
+    // Recortes antigos (sem origem guardada) são ligados à original pelo nome.
+    const mediaFile = env.store.paths.file('media');
+    const old = JSON.parse(await fs.readFile(mediaFile, 'utf8'));
+    for (const m of old.items) {
+      delete m.source;
+      if (m.id === up.body.id) m.createdAt = '2026-01-01T00:00:00.000Z';
+    }
+    await fs.writeFile(mediaFile, JSON.stringify(old));
+    await env.store.reload();
+    const find = (id) => env.store.getMedia().items.find((m) => m.id === id);
+    expect(find(crop.body.id)).toMatchObject({ source: up.body.id });
+    expect(find(again.body.id)).toMatchObject({ source: up.body.id });
+    expect(find(up.body.id).source).toBeNull();
+
+    // Apagar a original não estraga o recorte: só perde a ligação.
+    await request(env.app).delete(`/api/admin/media/${up.body.id}`).set(h).expect(204);
+    expect(find(crop.body.id)).toMatchObject({ source: null });
   });
 
   it('logótipo tem de existir e, em uso, não pode ser apagado', async () => {

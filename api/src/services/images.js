@@ -84,12 +84,14 @@ export async function processImage(buffer, originalName, mediaDir) {
     height: Math.max(1, Math.round((height * unique.at(-1)) / width)),
     widths: unique,
     alt: { pt: '', en: '' },
+    source: null,
   };
 }
 
 /**
  * Recorte de uma imagem da biblioteca: parte da maior versão guardada (o original não é guardado) e gera
  * uma imagem nova, com id novo (as imagens são servidas como imutáveis, por isso não se reescrevem).
+ * O recorte guarda a imagem original (também num recorte de um recorte), para se poder repor.
  * @param {any} item imagem de origem
  * @param {{ x: number, y: number, width: number, height: number }} crop frações (0–1)
  * @param {string} mediaDir
@@ -108,7 +110,7 @@ export async function cropImage(item, crop, mediaDir) {
     .toBuffer();
   const name = `${item.originalName.replace(/\.[a-z0-9]+$/i, '')} - recorte`.slice(0, 200);
   const out = await processImage(buffer, name, mediaDir);
-  return { ...out, alt: { ...item.alt } };
+  return { ...out, alt: { ...item.alt }, source: item.source ?? item.id };
 }
 
 /** Apaga todas as variantes de uma imagem. */

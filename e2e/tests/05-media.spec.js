@@ -118,6 +118,22 @@ test('recortar a foto, escolher a forma, alinhar o Sobre mim e mudar de linha na
   }
 });
 
+test('repor a imagem original depois de recortar', async ({ page }) => {
+  await openAdmin(page, '/admin/perfil');
+  // O teste anterior deixou um recorte (4:5) no perfil; a original é quadrada.
+  const restore = page.getByRole('button', { name: 'Repor original' });
+  const thumb = page.getByTestId('media-thumb').locator('img');
+  const ratio = () => thumb.evaluate((el) => el.naturalWidth / el.naturalHeight);
+  await expect.poll(ratio).toBeCloseTo(0.8, 1);
+  await restore.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'screenshots/admin-repor-original-desktop-light.png' });
+  await restore.click();
+  await expect(restore).toHaveCount(0);
+  await expect.poll(ratio).toBeCloseTo(1, 1);
+  await saveDraft(page);
+  await publish(page);
+});
+
 test('recusa ficheiros que não são imagens', async ({ page }) => {
   await openAdmin(page, '/admin/media');
   await page.locator('input[type="file"]').setInputFiles({

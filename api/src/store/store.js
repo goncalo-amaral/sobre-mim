@@ -307,7 +307,9 @@ export function createStore({
       await writeFile('media', {
         ...f,
         version: f.version + 1,
-        items: f.items.filter((m) => m.id !== id),
+        items: f.items
+          .filter((m) => m.id !== id)
+          .map((m) => (m.source === id ? { ...m, source: null } : m)),
       });
       return item;
     });

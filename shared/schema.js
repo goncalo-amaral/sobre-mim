@@ -467,16 +467,39 @@ export const MediaItemSchema = z
     /** Larguras geradas: ficheiros media/<id>-<w>.webp */
     widths: z.array(z.number().int().positive()).min(1).max(8),
     alt: localized(200),
+    /** Num recorte: a imagem original (campo acrescentado depois). */
+    source: mediaId.default(null),
   })
   .strict();
 
-export const MediaFileSchema = z
-  .object({
-    schemaVersion: z.literal(1),
-    version: z.number().int().min(1),
-    items: z.array(MediaItemSchema).max(500),
-  })
-  .strict();
+const CROP_SUFFIX = / - recorte$/;
+
+/**
+ * Recortes feitos antes de se guardar a origem: liga-os à original pelo nome («Foto - recorte» → «Foto.png»),
+ * só quando há uma única imagem anterior com esse nome.
+ */
+function migrateCrops(raw) {
+  if (!Array.isArray(raw?.items)) return raw;
+  const base = (m) => String(m?.originalName).replace(/\.[a-z0-9]+$/i, '');
+  const items = raw.items.map((m) => {
+    if (!m || 'source' in m || !CROP_SUFFIX.test(m.originalName)) return m;
+    const name = m.originalName.replace(/( - recorte)+$/, '');
+    const from = raw.items.filter((o) => base(o) === name && o.createdAt < m.createdAt);
+    return from.length === 1 ? { ...m, source: from[0].id } : m;
+  });
+  return { ...raw, items };
+}
+
+export const MediaFileSchema = z.preprocess(
+  migrateCrops,
+  z
+    .object({
+      schemaVersion: z.literal(1),
+      version: z.number().int().min(1),
+      items: z.array(MediaItemSchema).max(500),
+    })
+    .strict(),
+);
 
 export const MediaUpdateSchema = z.object({ alt: localized(200) }).strict();
 

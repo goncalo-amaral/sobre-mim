@@ -16,7 +16,7 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
-import { IconCrop, IconPhoto, IconX } from '@tabler/icons-react';
+import { IconArrowBackUp, IconCrop, IconPhoto, IconX } from '@tabler/icons-react';
 import { renderMarkdown } from '@sm/shared/markdown.js';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
@@ -186,10 +186,13 @@ export function MediaField({
   const [open, setOpen] = useState(false);
   const [cropping, setCropping] = useState(false);
   const item = value ? media.find((m) => m.id === value) : null;
+  // Num recorte, a imagem original (se ainda estiver na biblioteca).
+  const source = item?.source ? media.find((m) => m.id === item.source) : null;
   return (
     <Input.Wrapper label={label} description={description} error={error}>
       <Group mt={4} align="center">
         <Box
+          data-testid="media-thumb"
           w={96}
           h={96}
           bg="var(--mantine-color-default-hover)"
@@ -219,6 +222,16 @@ export function MediaField({
               onClick={() => setCropping(true)}
             >
               Recortar
+            </Button>
+          )}
+          {source && (
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<IconArrowBackUp size={14} />}
+              onClick={() => onChange(source.id)}
+            >
+              Repor original
             </Button>
           )}
           {item && (

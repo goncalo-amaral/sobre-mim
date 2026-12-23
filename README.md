@@ -50,7 +50,8 @@ Não há Node.js no servidor: tudo corre em containers.
   estruturados (JSON-LD).
   Telefone em `settings.social.phone`.
 - **Recorte de imagens.** `POST /api/admin/media/:id/crop` (frações 0–1) cria uma imagem nova a partir da maior
-  versão guardada (a original fica; as imagens são imutáveis). No painel: botão Recortar em todos os campos de imagem.
+  versão guardada (a original fica; as imagens são imutáveis). O recorte guarda a original
+  (`source` em `media.json`). No painel: botões Recortar e, num recorte, "Repor original" em todos os campos de imagem.
 - **Painel como aplicação (PWA).** `web/public/admin/` tem o manifesto (âmbito `/admin/`), o service worker `sw.js`
   (servido com `no-cache`) e a página `offline.html`. O service worker só guarda os ficheiros do build (`/assets/`, com
   hash) e a página "Sem ligação"; API, imagens, CV e Keycloak passam sempre pela rede. Sem notificações push. Para
