@@ -11,12 +11,11 @@ import {
   Input,
   SegmentedControl,
   SimpleGrid,
-  Stack,
   Text,
   TextInput,
   Textarea,
 } from '@mantine/core';
-import { IconArrowBackUp, IconCrop, IconPhoto, IconX } from '@tabler/icons-react';
+import { IconCrop, IconPhoto, IconTrash, IconX } from '@tabler/icons-react';
 import { renderMarkdown } from '@sm/shared/markdown.js';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
@@ -210,42 +209,39 @@ export function MediaField({
             <IconPhoto size={32} opacity={0.4} aria-hidden />
           )}
         </Box>
-        <Stack gap={6}>
-          <Button variant="default" size="xs" onClick={() => setOpen(true)}>
-            {item ? 'Trocar imagem' : 'Escolher imagem'}
+        {/* Numa só linha; se não couber ao lado da miniatura (telemóvel), passa inteira para baixo. */}
+        <Group gap="xs" wrap="nowrap">
+          <Button
+            variant="default"
+            size="sm"
+            leftSection={<IconPhoto size={16} />}
+            onClick={() => setOpen(true)}
+          >
+            {item ? 'Trocar' : 'Escolher imagem'}
           </Button>
           {item && (
             <Button
               variant="default"
-              size="xs"
-              leftSection={<IconCrop size={14} />}
+              size="sm"
+              leftSection={<IconCrop size={16} />}
               onClick={() => setCropping(true)}
             >
               Recortar
             </Button>
           )}
-          {source && (
-            <Button
-              variant="default"
-              size="xs"
-              leftSection={<IconArrowBackUp size={14} />}
-              onClick={() => onChange(source.id)}
-            >
-              Repor original
-            </Button>
-          )}
           {item && (
-            <Button
+            <ActionIcon
               variant="subtle"
               color="red"
-              size="xs"
-              leftSection={<IconX size={14} />}
+              size="lg"
+              aria-label="Remover imagem"
+              title="Remover imagem"
               onClick={() => onChange(null)}
             >
-              Remover
-            </Button>
+              <IconTrash size={18} />
+            </ActionIcon>
           )}
-        </Stack>
+        </Group>
       </Group>
       {children}
       {/* Montado só quando aberto: cada recorte começa do zero. */}
@@ -255,6 +251,7 @@ export function MediaField({
           item={item}
           aspect={cropAspect}
           onClose={() => setCropping(false)}
+          onRestore={source ? () => onChange(source.id) : undefined}
           onCropped={(m) => {
             onUploaded?.(m);
             onChange(m.id);

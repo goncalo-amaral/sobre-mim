@@ -125,11 +125,32 @@ test('repor a imagem original depois de recortar', async ({ page }) => {
   const thumb = page.getByTestId('media-thumb').locator('img');
   const ratio = () => thumb.evaluate((el) => el.naturalWidth / el.naturalHeight);
   await expect.poll(ratio).toBeCloseTo(0.8, 1);
-  await restore.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'screenshots/admin-repor-original-desktop-light.png' });
-  await restore.click();
-  await expect(restore).toHaveCount(0);
+  const crop = page.getByRole('button', { name: 'Recortar', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Recortar imagem' });
+  for (const [size, viewport] of [
+    ['mobile', { width: 390, height: 844 }],
+    ['desktop', { width: 1280, height: 720 }],
+  ]) {
+    await page.setViewportSize(viewport);
+    await openAdmin(page, '/admin/perfil');
+    await expect(thumb).toBeVisible();
+    await thumb.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/admin-campo-imagem-${size}-light.png` });
+    await crop.click();
+    await expect(restore).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/admin-repor-original-${size}-light.png` });
+    if (size === 'mobile') await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    else await restore.click();
+    await expect(dialog).toHaveCount(0);
+  }
   await expect.poll(ratio).toBeCloseTo(1, 1);
+  // Na original não há nada para repor.
+  await crop.click();
+  await expect(dialog).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await saveDraft(page);
   await publish(page);
 });

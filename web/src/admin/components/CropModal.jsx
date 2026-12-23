@@ -6,6 +6,7 @@ import { useState } from 'react';
 import Cropper from 'react-easy-crop';
 import { Box, Button, Group, Modal, SegmentedControl, Slider, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
+import { IconArrowBackUp } from '@tabler/icons-react';
 import { mediaPick, mediaUrl } from '@sm/shared/content.js';
 import { api } from '../api.js';
 import { reportError } from '../ContentContext.jsx';
@@ -19,9 +20,9 @@ export const ASPECTS = {
 
 /**
  * @param {{ item: any, opened: boolean, onClose: () => void, onCropped: (item: any) => void,
- *           aspect?: keyof typeof ASPECTS }} props
+ *           onRestore?: () => void, aspect?: keyof typeof ASPECTS }} props `onRestore`: só num recorte.
  */
-export function CropModal({ item, opened, onClose, onCropped, aspect: initial = '1' }) {
+export function CropModal({ item, opened, onClose, onCropped, onRestore, aspect: initial = '1' }) {
   const [aspect, setAspect] = useState(initial);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -109,13 +110,29 @@ export function CropModal({ item, opened, onClose, onCropped, aspect: initial = 
           Arrasta para escolher a zona; usa a roda do rato, dois dedos ou o zoom para aproximar. É
           criada uma imagem nova: a original continua em Imagens.
         </Text>
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button onClick={save} loading={saving} disabled={!area}>
-            Recortar
-          </Button>
+        <Group justify="space-between" gap="xs">
+          {onRestore && (
+            <Button
+              variant="subtle"
+              px="xs"
+              leftSection={<IconArrowBackUp size={16} />}
+              disabled={saving}
+              onClick={() => {
+                onRestore();
+                onClose();
+              }}
+            >
+              Repor original
+            </Button>
+          )}
+          <Group ml="auto" gap="xs" wrap="nowrap">
+            <Button variant="default" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button onClick={save} loading={saving} disabled={!area}>
+              Recortar
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </Modal>
