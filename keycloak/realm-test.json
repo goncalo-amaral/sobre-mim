@@ -46,6 +46,14 @@
       }
     ]
   },
+  "scopeMappings": [
+    {
+      "client": "sobre-mim-web",
+      "roles": [
+        "sobre-mim"
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "sobre-mim-web",
@@ -58,7 +66,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "fullScopeAllowed": true,
+      "fullScopeAllowed": false,
       "rootUrl": "http://web:3000",
       "baseUrl": "/admin/",
       "redirectUris": [

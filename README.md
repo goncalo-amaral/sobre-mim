@@ -142,7 +142,8 @@ não deixa a app mudá-lo, mesmo pela consola. Configuração de que a app preci
   - público, só *Standard flow*, *PKCE method* `S256`;
   - *Valid redirect URIs* e *Valid post logout redirect URIs* `https://goncaloamaral.pt/admin/*`;
   - *Web origins* `https://goncaloamaral.pt`, *Root URL* `https://goncaloamaral.pt`, *Home URL* `/admin/`;
-  - *Login theme* `sobre-mim` (atributo `login_theme` no client).
+  - *Login theme* `sobre-mim` (atributo `login_theme` no client);
+  - *Full scope allowed* desligado, só com o papel `sobre-mim` atribuído (o token não leva papéis de outras apps).
 - Papel de realm **`sobre-mim`**, atribuído ao meu utilizador. A API responde 403 sem ele e 401 sem token válido.
 - Issuer `https://auth.goncaloamaral.pt/realms/pessoal`. O JWKS é lido pela rede interna.
 - Sem iframes (sem *silent-check-sso* nem *check-login-iframe*): login por redirect, tokens só em memória.
